@@ -49,6 +49,17 @@ export const descargarCsv = (nombreArchivo, columnas, filas) => {
   URL.revokeObjectURL(url);
 };
 
+export const descargarBlob = (nombreArchivo, blob) => {
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement('a');
+  enlace.href = url;
+  enlace.download = nombreArchivo;
+  document.body.appendChild(enlace);
+  enlace.click();
+  document.body.removeChild(enlace);
+  URL.revokeObjectURL(url);
+};
+
 export const clasePromedio = (valor) => {
   if (valor === null || valor === undefined) return 'pendiente';
   const numero = Number(valor);

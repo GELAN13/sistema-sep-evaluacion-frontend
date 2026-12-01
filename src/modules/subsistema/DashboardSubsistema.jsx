@@ -11,14 +11,14 @@ import {
   ScoreBadge
 } from '../../components/ui/Ui';
 import { Icon } from '../../components/ui/Icon';
-import { BarrasModulos, RadarModulos } from '../../components/charts/ModuleCharts';
+import { BarrasModulos, DistribucionNiveles, RadarModulos } from '../../components/charts/ModuleCharts';
 import { DetalleEntidadModal } from '../../components/DetalleEntidadModal';
 import { catalogosService } from '../../services/catalogosService';
-import { evaluacionService } from '../../services/evaluacionService';
+import { dashboardService } from '../../services/evaluacionService';
 import { mensajeDeError } from '../../api/axiosClient';
 import {
   clasePromedio,
-  descargarCsv,
+  descargarBlob,
   formatearEntero,
   formatearPromedio
 } from '../../utils/format';
@@ -29,17 +29,19 @@ export const DashboardSubsistema = () => {
   const [datos, setDatos] = useState(null);
   const [instituciones, setInstituciones] = useState([]);
   const [institucionFiltro, setInstitucionFiltro] = useState('');
+  const [periodoFiltro, setPeriodoFiltro] = useState('');
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [entidadDetalle, setEntidadDetalle] = useState(null);
+  const [exportando, setExportando] = useState(false);
   const solicitudRef = useRef(0);
 
-  const cargarDashboard = async (institucion_id = '') => {
+  const cargarDashboard = async (institucion_id = '', periodo_id = periodoFiltro) => {
     const numeroSolicitud = ++solicitudRef.current;
     setCargando(true);
     setError('');
     try {
-      const respuesta = await evaluacionService.obtenerDashboard({ institucion_id });
+      const respuesta = await dashboardService.obtener({ institucion_id, periodo_id });
       if (numeroSolicitud === solicitudRef.current) setDatos(respuesta);
     } catch (err) {
       if (numeroSolicitud === solicitudRef.current) {
@@ -88,43 +90,30 @@ export const DashboardSubsistema = () => {
 
   const cambiarFiltro = (valor) => {
     setInstitucionFiltro(valor);
-    cargarDashboard(valor);
+    cargarDashboard(valor, periodoFiltro);
   };
 
-  const exportar = () => {
-    if (!datos?.desgloseEntidades?.length) return;
+  const cambiarPeriodo = (valor) => {
+    setPeriodoFiltro(valor);
+    cargarDashboard(institucionFiltro, valor);
+  };
 
-    const modulosExport = datos.indicadoresModulos || [];
-    const promediosPorEntidad = new Map(
-      (datos.comparativoEntidades || []).map((entidad) => [entidad.institucion_id, entidad.modulos || {}])
-    );
-
-    const filas = datos.desgloseEntidades.map((entidad) => ({
-      ...entidad,
-      ...Object.fromEntries(
-        modulosExport.map((modulo) => [
-          `modulo_${modulo.modulo_id}`,
-          promediosPorEntidad.get(entidad.institucion_id)?.[modulo.modulo_id] ?? ''
-        ])
-      )
-    }));
-
-    descargarCsv(
-      'indicadores_universidad',
-      [
-        { clave: 'facultad_institucion', etiqueta: 'Facultad / Institución' },
-        { clave: 'municipio', etiqueta: 'Municipio' },
-        { clave: 'total_respuestas', etiqueta: 'Respuestas' },
-        { clave: 'total_reactivos', etiqueta: 'Reactivos' },
-        { clave: 'avance', etiqueta: 'Avance (%)' },
-        { clave: 'promedio_general', etiqueta: 'Índice general' },
-        ...modulosExport.map((modulo) => ({
-          clave: `modulo_${modulo.modulo_id}`,
-          etiqueta: modulo.modulo
-        }))
-      ],
-      filas
-    );
+  const exportar = async () => {
+    setExportando(true);
+    try {
+      const blob = await dashboardService.exportarXlsx({
+        institucion_id: institucionFiltro,
+        periodo_id: periodoFiltro
+      });
+      const nombre = `indicadores-universidad-${datos?.periodo?.nombre || 'periodo'}-${new Date()
+        .toISOString()
+        .slice(0, 10)}.xlsx`;
+      descargarBlob(nombre, blob);
+    } catch (err) {
+      setError(mensajeDeError(err, 'No fue posible generar el archivo XLSX.'));
+    } finally {
+      setExportando(false);
+    }
   };
 
   if (!datos && cargando) return <PageLoader label="Calculando indicadores de la universidad…" />;
@@ -170,6 +159,20 @@ export const DashboardSubsistema = () => {
         }
       >
         <div className="filters filters--compact">
+          <div className="field">
+            <label htmlFor="filtro-periodo-subsistema">Periodo de evaluación</label>
+            <select
+              id="filtro-periodo-subsistema"
+              value={periodoFiltro || datos?.periodo?.id || ''}
+              onChange={(evento) => cambiarPeriodo(evento.target.value)}
+            >
+              {(datos?.periodos || []).map((periodo) => (
+                <option key={periodo.id} value={periodo.id}>
+                  {periodo.nombre} — {periodo.estado}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="field">
             <label htmlFor="filtro-facultad">Facultad / Institución</label>
             <select
@@ -244,7 +247,7 @@ export const DashboardSubsistema = () => {
 
       <div className="grid-2">
         <Card
-          title="Promedio por eje estratégico"
+          title="Promedio por rubro estratégico"
           subtitle={filtroActual ? filtroActual.nombre : 'Todas las facultades de la universidad'}
           icon="chart"
         >
@@ -252,10 +255,50 @@ export const DashboardSubsistema = () => {
         </Card>
         <Card
           title="Perfil institucional"
-          subtitle="Comparación de los seis módulos evaluados."
+          subtitle="Comparación de los siete rubros evaluados."
           icon="award"
         >
           <RadarModulos indicadores={modulos} />
+        </Card>
+      </div>
+
+      <div className="grid-2">
+        <Card
+          title="Distribución de madurez"
+          subtitle="Concentración de respuestas en la escala de 1 a 5."
+          icon="chart"
+        >
+          <DistribucionNiveles niveles={datos?.distribucionNiveles} total={datos?.resumen?.total_respuestas} />
+        </Card>
+        <Card
+          title="Comparativo histórico de la universidad"
+          subtitle="Promedio general en los periodos con cuestionarios cerrados."
+          icon="refresh"
+        >
+          {datos?.historico?.length ? (
+            <div className="history-list">
+              {datos.historico.map((fila) => (
+                <div className="history-list__row" key={fila.periodo_id}>
+                  <div>
+                    <strong>{fila.periodo}</strong>
+                    <small>
+                      {fila.estado} · {fila.total_respuestas} respuestas
+                    </small>
+                  </div>
+                  <div className="history-list__bar">
+                    <span style={{ width: `${((fila.promedio || 0) / 5) * 100}%` }} />
+                  </div>
+                  <strong className="history-list__value">
+                    {fila.promedio === null ? '—' : formatearPromedio(fila.promedio)}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState icon="refresh" title="Sin historial">
+              Los periodos cerrados aparecerán aquí para comparar la evolución.
+            </EmptyState>
+          )}
         </Card>
       </div>
 
@@ -268,10 +311,10 @@ export const DashboardSubsistema = () => {
             type="button"
             className="btn btn--secondary btn--sm"
             onClick={exportar}
-            disabled={!datos?.desgloseEntidades?.length}
+            disabled={exportando || !datos}
           >
             <Icon name="download" size={16} />
-            Exportar CSV
+            {exportando ? 'Generando…' : 'Exportar XLSX'}
           </button>
         }
       >

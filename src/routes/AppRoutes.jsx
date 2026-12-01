@@ -7,12 +7,25 @@ import { useAuth } from '../context/AuthContext';
 import { ROLES, rutaInicioDeRol } from '../models/rolesModel';
 import { LoginPage } from '../modules/auth/LoginPage';
 import { RegisterPage } from '../modules/auth/RegisterPage';
+import { ConsultaFolioPage } from '../modules/auth/ConsultaFolioPage';
 
 const DashboardSep = lazy(() =>
   import('../modules/sep/DashboardSep').then((modulo) => ({ default: modulo.DashboardSep }))
 );
 const UsuariosPage = lazy(() =>
   import('../modules/sep/UsuariosPage').then((modulo) => ({ default: modulo.UsuariosPage }))
+);
+const SolicitudesPage = lazy(() =>
+  import('../modules/sep/SolicitudesPage').then((modulo) => ({ default: modulo.SolicitudesPage }))
+);
+const PeriodosPage = lazy(() =>
+  import('../modules/sep/PeriodosPage').then((modulo) => ({ default: modulo.PeriodosPage }))
+);
+const InstrumentoPage = lazy(() =>
+  import('../modules/sep/InstrumentoPage').then((modulo) => ({ default: modulo.InstrumentoPage }))
+);
+const BitacoraPage = lazy(() =>
+  import('../modules/sep/BitacoraPage').then((modulo) => ({ default: modulo.BitacoraPage }))
 );
 const DashboardSubsistema = lazy(() =>
   import('../modules/subsistema/DashboardSubsistema').then((modulo) => ({
@@ -22,6 +35,16 @@ const DashboardSubsistema = lazy(() =>
 const CuestionarioInstitucion = lazy(() =>
   import('../modules/institucion/CuestionarioInstitucion').then((modulo) => ({
     default: modulo.CuestionarioInstitucion
+  }))
+);
+const PanelAutoridadEducativa = lazy(() =>
+  import('../modules/institucion/PanelAutoridadEducativa').then((modulo) => ({
+    default: modulo.PanelAutoridadEducativa
+  }))
+);
+const ResultadosPage = lazy(() =>
+  import('../modules/institucion/ResultadosPage').then((modulo) => ({
+    default: modulo.ResultadosPage
   }))
 );
 
@@ -35,13 +58,38 @@ export const AppRoutes = () => (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/registro" element={<RegisterPage />} />
+      <Route path="/consulta-solicitud" element={<ConsultaFolioPage />} />
 
       <Route element={<Layout />}>
         <Route
           path="/sep/dashboard"
           element={
-            <ProtectedRoute allowedRoles={[ROLES.PRINCIPAL]}>
+            <ProtectedRoute allowedRoles={[ROLES.PRINCIPAL, ROLES.CONSULTA]}>
               <DashboardSep />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sep/accesos"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.PRINCIPAL, ROLES.ADMIN_ACCESOS]}>
+              <SolicitudesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sep/periodos"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.PRINCIPAL]}>
+              <PeriodosPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sep/instrumento"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.PRINCIPAL]}>
+              <InstrumentoPage />
             </ProtectedRoute>
           }
         />
@@ -54,6 +102,14 @@ export const AppRoutes = () => (
           }
         />
         <Route
+          path="/sep/bitacora"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.PRINCIPAL]}>
+              <BitacoraPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/subsistema/dashboard"
           element={
             <ProtectedRoute allowedRoles={[ROLES.SUBSISTEMA]}>
@@ -62,10 +118,26 @@ export const AppRoutes = () => (
           }
         />
         <Route
+          path="/institucion/panel"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.INSTITUCION]}>
+              <PanelAutoridadEducativa />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/institucion/evaluacion"
           element={
             <ProtectedRoute allowedRoles={[ROLES.INSTITUCION]}>
               <CuestionarioInstitucion />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/institucion/resultados"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.INSTITUCION]}>
+              <ResultadosPage />
             </ProtectedRoute>
           }
         />

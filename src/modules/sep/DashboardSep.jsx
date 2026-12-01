@@ -2,20 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Alert, Badge, Card, EmptyState, KpiCard, PageLoader, ProgressBar } from '../../components/ui/Ui';
 import { Icon } from '../../components/ui/Icon';
-import { BarrasModulos, RadarModulos } from '../../components/charts/ModuleCharts';
+import { BarrasModulos, DistribucionNiveles, RadarModulos } from '../../components/charts/ModuleCharts';
 import { DetalleEntidadModal } from '../../components/DetalleEntidadModal';
 import { catalogosService } from '../../services/catalogosService';
-import { evaluacionService } from '../../services/evaluacionService';
+import { dashboardService } from '../../services/evaluacionService';
 import { mensajeDeError } from '../../api/axiosClient';
 import {
   clasePromedio,
-  descargarCsv,
+  descargarBlob,
   formatearEntero,
   formatearPromedio
 } from '../../utils/format';
 import { calificarPromedio } from '../../models/evaluacionModel';
 
 const FILTROS_INICIALES = {
+  periodo_id: '',
   tipo_control: '',      // '' (todas), 'PUBLICA', 'PRIVADA'
   control_detalle: '',   // '', 'Pública Estatal', 'Pública Federal', 'Privada con RVOE Estatal (SEV)', 'Privada con RVOE Federal (SEP)'
   region: '',            // Región de Veracruz (Capital, Sotavento, Las Montañas, etc.)
@@ -26,7 +27,13 @@ const FILTROS_INICIALES = {
 
 export const DashboardSep = () => {
   const { usuario } = useAuth();
-  const [catalogos, setCatalogos] = useState({ subsistemas: [], instituciones: [], regiones: [], municipios: [] });
+  const [catalogos, setCatalogos] = useState({
+    subsistemas: [],
+    instituciones: [],
+    regiones: [],
+    municipios: [],
+    periodos: []
+  });
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -40,7 +47,7 @@ export const DashboardSep = () => {
     setCargando(true);
     setError('');
     try {
-      const respuesta = await evaluacionService.obtenerDashboard(filtrosSolicitados);
+      const respuesta = await dashboardService.obtener(filtrosSolicitados);
       if (numeroSolicitud === solicitudRef.current) setDatos(respuesta);
     } catch (err) {
       if (numeroSolicitud === solicitudRef.current) {
@@ -177,44 +184,21 @@ export const DashboardSep = () => {
     );
   }, [datos?.desgloseEntidades, busquedaTabla]);
 
-  const exportar = () => {
-    if (!entidadesFiltradas.length) return;
+  const [exportando, setExportando] = useState(false);
 
-    const modulos = datos.indicadoresModulos || [];
-    const promediosPorEntidad = new Map(
-      (datos.comparativoEntidades || []).map((entidad) => [entidad.institucion_id, entidad.modulos || {}])
-    );
-
-    const filas = entidadesFiltradas.map((entidad) => ({
-      ...entidad,
-      estado: 'Veracruz',
-      ...Object.fromEntries(
-        modulos.map((modulo) => [
-          `modulo_${modulo.modulo_id}`,
-          promediosPorEntidad.get(entidad.institucion_id)?.[modulo.modulo_id] ?? ''
-        ])
-      )
-    }));
-
-    descargarCsv(
-      'indicadores_sev_veracruz',
-      [
-        { clave: 'universidad', etiqueta: 'Universidad / Subsistema' },
-        { clave: 'control_detalle', etiqueta: 'Tipo de Control / RVOE' },
-        { clave: 'facultad_institucion', etiqueta: 'Facultad / Institución' },
-        { clave: 'region', etiqueta: 'Región Veracruz' },
-        { clave: 'municipio', etiqueta: 'Municipio' },
-        { clave: 'total_respuestas', etiqueta: 'Respuestas' },
-        { clave: 'total_reactivos', etiqueta: 'Reactivos' },
-        { clave: 'avance', etiqueta: 'Avance (%)' },
-        { clave: 'promedio_general', etiqueta: 'Índice general' },
-        ...modulos.map((modulo) => ({
-          clave: `modulo_${modulo.modulo_id}`,
-          etiqueta: modulo.modulo
-        }))
-      ],
-      filas
-    );
+  const exportar = async () => {
+    setExportando(true);
+    try {
+      const blob = await dashboardService.exportarXlsx(filtros);
+      const nombre = `indicadores-sev-${datos?.periodo?.nombre || 'periodo'}-${new Date()
+        .toISOString()
+        .slice(0, 10)}.xlsx`;
+      descargarBlob(nombre, blob);
+    } catch (err) {
+      setError(mensajeDeError(err, 'No fue posible generar el archivo XLSX.'));
+    } finally {
+      setExportando(false);
+    }
   };
 
   if (!datos && cargando) return <PageLoader label="Calculando indicadores institucionales de Veracruz…" />;
@@ -257,6 +241,23 @@ export const DashboardSep = () => {
           )
         }
       >
+        <div className="filters filters--compact period-filter">
+          <div className="field">
+            <label htmlFor="filtro-periodo">Periodo de evaluación</label>
+            <select
+              id="filtro-periodo"
+              value={filtros.periodo_id || datos?.periodo?.id || ''}
+              onChange={(evento) => aplicarFiltro('periodo_id', evento.target.value)}
+            >
+              {(datos?.periodos || catalogos.periodos || []).map((periodo) => (
+                <option key={periodo.id} value={periodo.id}>
+                  {periodo.nombre} — {periodo.estado}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         {/* Selector de Clasificación: 1. Públicas (Federales/Estatales) vs 2. Privadas con RVOE (SEV/SEP) */}
         <div className="sev-control-filter">
           <div className="sev-control-filter__label">
@@ -478,7 +479,7 @@ export const DashboardSep = () => {
       {datos && (
         <div className="grid-2">
           <Card
-            title="Promedio por eje estratégico en Veracruz"
+            title="Promedio por rubro estratégico en Veracruz"
             subtitle="Escala de 1 a 5; el umbral estatal SEV es 3.0."
             icon="chart"
           >
@@ -486,10 +487,52 @@ export const DashboardSep = () => {
           </Card>
           <Card
             title="Perfil de desempeño institucional"
-            subtitle="Comportamiento en los seis ejes de evaluación."
+            subtitle="Comportamiento en los siete rubros de evaluación."
             icon="award"
           >
             <RadarModulos indicadores={datos.indicadoresModulos} />
+          </Card>
+        </div>
+      )}
+
+      {datos && (
+        <div className="grid-2">
+          <Card
+            title="Distribución de madurez"
+            subtitle="Concentración de respuestas en la escala de 1 a 5."
+            icon="chart"
+          >
+            <DistribucionNiveles niveles={datos.distribucionNiveles} total={datos.resumen?.total_respuestas} />
+          </Card>
+          <Card
+            title="Comparativo histórico"
+            subtitle="Promedio general de los periodos con cuestionarios cerrados."
+            icon="refresh"
+          >
+            {datos.historico?.length ? (
+              <div className="history-list">
+                {datos.historico.map((fila) => (
+                  <div className="history-list__row" key={fila.periodo_id}>
+                    <div>
+                      <strong>{fila.periodo}</strong>
+                      <small>
+                        {fila.estado} · {fila.total_respuestas} respuestas
+                      </small>
+                    </div>
+                    <div className="history-list__bar">
+                      <span style={{ width: `${((fila.promedio || 0) / 5) * 100}%` }} />
+                    </div>
+                    <strong className="history-list__value">
+                      {fila.promedio === null ? '—' : formatearPromedio(fila.promedio)}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState icon="refresh" title="Sin historial">
+                Los periodos cerrados aparecerán aquí para comparar su evolución.
+              </EmptyState>
+            )}
           </Card>
         </div>
       )}
@@ -504,10 +547,10 @@ export const DashboardSep = () => {
             type="button"
             className="btn btn--secondary btn--sm"
             onClick={exportar}
-            disabled={!entidadesFiltradas.length}
+            disabled={exportando || !datos}
           >
             <Icon name="download" size={16} />
-            Exportar CSV
+            {exportando ? 'Generando…' : 'Exportar XLSX'}
           </button>
         }
       >

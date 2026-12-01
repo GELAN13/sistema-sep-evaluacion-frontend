@@ -38,7 +38,7 @@ export const DetalleEntidadModal = ({ entidad, comparativo, indicadores, onClose
         <div>
           <span className="detail-summary__label">Avance del cuestionario</span>
           <strong className="detail-summary__big">
-            {entidad.total_respuestas} / {entidad.total_reactivos || 30}
+            {entidad.total_respuestas} / {entidad.total_reactivos || 35}
           </strong>
           <ProgressBar value={entidad.avance} showValue />
         </div>
@@ -62,7 +62,7 @@ export const DetalleEntidadModal = ({ entidad, comparativo, indicadores, onClose
 
       <div className="detail-modules">
         <div className="detail-modules__header">
-          <h3>Resultados por eje estratégico</h3>
+          <h3>Resultados por rubro estratégico</h3>
           <span>Escala de 1 a 5</span>
         </div>
         <MiniBarrasModulos indicadores={indicadoresPropios} />

@@ -7,13 +7,25 @@ import { Icon } from '../ui/Icon';
 const enlacesPorRol = {
   [ROLES.PRINCIPAL]: [
     { to: '/sep/dashboard', label: 'Indicadores globales', icon: 'chart' },
-    { to: '/sep/usuarios', label: 'Usuarios', icon: 'users' }
+    { to: '/sep/accesos', label: 'Solicitudes y accesos', icon: 'mail' },
+    { to: '/sep/periodos', label: 'Periodos', icon: 'refresh' },
+    { to: '/sep/instrumento', label: 'Instrumento', icon: 'clipboard' },
+    { to: '/sep/usuarios', label: 'Usuarios', icon: 'users' },
+    { to: '/sep/bitacora', label: 'Bitácora', icon: 'document' }
+  ],
+  [ROLES.ADMIN_ACCESOS]: [
+    { to: '/sep/accesos', label: 'Solicitudes y accesos', icon: 'mail' }
+  ],
+  [ROLES.CONSULTA]: [
+    { to: '/sep/dashboard', label: 'Indicadores globales', icon: 'chart' }
   ],
   [ROLES.SUBSISTEMA]: [
     { to: '/subsistema/dashboard', label: 'Panel universitario', icon: 'chart' }
   ],
   [ROLES.INSTITUCION]: [
-    { to: '/institucion/evaluacion', label: 'Autoevaluación', icon: 'clipboard' }
+    { to: '/institucion/panel', label: 'Panel de autoridad', icon: 'shield' },
+    { to: '/institucion/evaluacion', label: 'Autoevaluación', icon: 'clipboard' },
+    { to: '/institucion/resultados', label: 'Resultados', icon: 'chart' }
   ]
 };
 

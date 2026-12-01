@@ -188,6 +188,34 @@ export const RadarModulos = ({ indicadores = [], height = 260 }) => {
   );
 };
 
+export const DistribucionNiveles = ({ niveles = [], total }) => {
+  if (!niveles.length) {
+    return <EmptyState title="Sin distribución disponible">Aún no hay respuestas para graficar.</EmptyState>;
+  }
+  const totalRespuestas = total || niveles.reduce((suma, nivel) => suma + Number(nivel.total || 0), 0);
+  return (
+    <div className="distribution distribution--large">
+      {niveles.map((nivel) => {
+        const porcentaje = totalRespuestas
+          ? Math.round((Number(nivel.total || 0) / totalRespuestas) * 100)
+          : 0;
+        return (
+          <div className="distribution__item" key={nivel.valor}>
+            <span className={`distribution__dot distribution__dot--${nivel.valor}`} />
+            <span className="distribution__label">
+              {nivel.valor}. {nivel.etiqueta}
+            </span>
+            <span className="distribution__track">
+              <span style={{ width: `${porcentaje}%` }} />
+            </span>
+            <strong>{porcentaje}%</strong>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 export const MiniBarrasModulos = ({ modulos = {}, indicadores = [] }) => {
   const lista =
     indicadores.length > 0

@@ -1,33 +1,35 @@
 export const ESCALA = [
-  { valor: 1, etiqueta: 'Muy deficiente', corta: 'Muy deficiente' },
-  { valor: 2, etiqueta: 'Deficiente', corta: 'Deficiente' },
-  { valor: 3, etiqueta: 'Regular', corta: 'Regular' },
-  { valor: 4, etiqueta: 'Bueno', corta: 'Bueno' },
-  { valor: 5, etiqueta: 'Óptimo', corta: 'Óptimo' }
+  { valor: 1, etiqueta: 'Inexistente o no documentado', corta: 'Inexistente' },
+  { valor: 2, etiqueta: 'Existente parcialmente', corta: 'Parcial' },
+  { valor: 3, etiqueta: 'Diseñado y existe formalmente', corta: 'Diseñado' },
+  { valor: 4, etiqueta: 'Implementado y opera sistemáticamente', corta: 'Implementado' },
+  { valor: 5, etiqueta: 'Evaluado y en mejora continua', corta: 'Mejora continua' }
 ];
 
 export const MODULOS_META = {
   1: { icono: 'shield', color: '#7A1C33', clave: 'gobernanza' },
-  2: { icono: 'coins', color: '#B38E5D', clave: 'inversion' },
-  3: { icono: 'document', color: '#4B5563', clave: 'deuda' },
-  4: { icono: 'users', color: '#0F766E', clave: 'inclusion' },
-  5: { icono: 'chart', color: '#1D4ED8', clave: 'evaluacion' },
-  6: { icono: 'building', color: '#9A3412', clave: 'infraestructura' }
+  2: { icono: 'book', color: '#B38E5D', clave: 'academico' },
+  3: { icono: 'award', color: '#4B5563', clave: 'investigacion' },
+  4: { icono: 'users', color: '#0F766E', clave: 'vinculacion' },
+  5: { icono: 'user', color: '#1D4ED8', clave: 'inclusion' },
+  6: { icono: 'chart', color: '#9A3412', clave: 'evaluacion' },
+  7: { icono: 'external', color: '#6D28D9', clave: 'innovacion' }
 };
 
 export const NOMBRES_MODULO = {
   1: 'Gobernanza',
-  2: 'Inversión',
-  3: 'Deuda',
-  4: 'Inclusión',
-  5: 'Evaluación',
-  6: 'Infraestructura'
+  2: 'Desarrollo académico',
+  3: 'Investigación',
+  4: 'Vinculación',
+  5: 'Inclusión y equidad',
+  6: 'Evaluación y mejora',
+  7: 'Innovación'
 };
 
 export const nombreCortoModulo = (id, alterno = '') => NOMBRES_MODULO[id] || alterno;
 
 export const metaModulo = (id) =>
-  MODULOS_META[id] || { icono: 'chart', color: '#7A1C33', clave: 'modulo' };
+  MODULOS_META[id] || { icono: 'chart', color: '#7A1C33', clave: 'rubro' };
 
 export const calificarPromedio = (valor) => {
   if (valor === null || valor === undefined || Number.isNaN(Number(valor))) {

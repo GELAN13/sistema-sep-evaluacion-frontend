@@ -4,33 +4,32 @@ import { AuthLayout } from '../../components/layout/AuthLayout';
 import { Alert } from '../../components/ui/Ui';
 import { Icon } from '../../components/ui/Icon';
 import { useAuth } from '../../context/AuthContext';
-import { ROLES, ROLES_INFO, rutaInicioDeRol } from '../../models/rolesModel';
+import { rutaInicioDeRol } from '../../models/rolesModel';
 import { authService } from '../../services/authService';
 import { mensajeDeError } from '../../api/axiosClient';
 
 const CUENTAS_PRUEBA = [
-  {
-    rol: ROLES.PRINCIPAL,
-    correo: 'admin@sev.gob.mx',
-    etiqueta: 'SEV Veracruz'
-  },
-  {
-    rol: ROLES.SUBSISTEMA,
-    correo: 'rectoria@uv.mx',
-    etiqueta: 'Universidad (UV)'
-  },
-  {
-    rol: ROLES.INSTITUCION,
-    correo: 'fca@uv.mx',
-    etiqueta: 'Facultad (FCA)'
-  }
+  { correo: 'admin@sev.gob.mx', etiqueta: 'Administrador principal SEV' },
+  { correo: 'accesos@sev.gob.mx', etiqueta: 'Administrador de accesos' },
+  { correo: 'consulta@sev.gob.mx', etiqueta: 'Consulta de indicadores' },
+  { correo: 'rectoria@uv.mx', etiqueta: 'Universidad (UV)' },
+  { correo: 'fca@uv.mx', etiqueta: 'Facultad (FCA)' }
+];
+
+const RUBROS = [
+  'Gobernanza y gestión',
+  'Desarrollo académico',
+  'Investigación',
+  'Vinculación social',
+  'Inclusión y equidad',
+  'Evaluación y mejora',
+  'Innovación y tecnología'
 ];
 
 export const LoginPage = () => {
   const { usuario, iniciarSesion } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [rolSeleccionado, setRolSeleccionado] = useState(ROLES.PRINCIPAL);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mostrarPassword, setMostrarPassword] = useState(false);
@@ -44,7 +43,6 @@ export const LoginPage = () => {
   const sesionExpirada = searchParams.get('sesion') === 'expirada';
 
   const usarCuenta = (cuenta) => {
-    setRolSeleccionado(cuenta.rol);
     setEmail(cuenta.correo);
     setPassword('123456');
     setError('');
@@ -57,11 +55,10 @@ export const LoginPage = () => {
     try {
       const { token, usuario: datosUsuario } = await authService.login(
         email.trim(),
-        password,
-        rolSeleccionado
+        password
       );
       iniciarSesion(token, datosUsuario);
-      navigate(ROLES_INFO[datosUsuario.rol].rutaInicio, { replace: true });
+      navigate(rutaInicioDeRol(datosUsuario.rol), { replace: true });
     } catch (err) {
       setError(mensajeDeError(err, 'No fue posible iniciar sesión.'));
     } finally {
@@ -75,27 +72,25 @@ export const LoginPage = () => {
         <aside className="login-hero">
           <div className="login-hero__content">
             <span className="eyebrow eyebrow--light">Gobierno del Estado de Veracruz · SEV</span>
-            <h1>Evaluación para la mejora educativa de Veracruz</h1>
+            <h1>Evaluación diagnóstica para instituciones de educación superior</h1>
             <p>
-              Un espacio único para que la Secretaría de Educación de Veracruz (SEV), universidades
-              públicas e instituciones particulares con RVOE consulten indicadores y den seguimiento
-              a los seis ejes estratégicos institucionales.
+              Un espacio único para que la Secretaría de Educación de Veracruz, universidades
+              públicas e instituciones particulares con RVOE consulten indicadores y den
+              seguimiento a los siete rubros estratégicos institucionales.
             </p>
 
             <ul className="login-hero__list">
-              {['Gobernanza', 'Inversión', 'Deuda educativa y financiera', 'Inclusión', 'Evaluación', 'Infraestructura'].map(
-                (modulo, indice) => (
-                  <li key={modulo}>
-                    <span>{String(indice + 1).padStart(2, '0')}</span>
-                    {modulo}
-                  </li>
-                )
-              )}
+              {RUBROS.map((rubro, indice) => (
+                <li key={rubro}>
+                  <span>{String(indice + 1).padStart(2, '0')}</span>
+                  {rubro}
+                </li>
+              ))}
             </ul>
 
             <div className="login-hero__note">
               <Icon name="shield" size={18} />
-              <span>Acceso seguro con autenticación JWT y control de permisos por rol.</span>
+              <span>Acceso seguro con autenticación JWT y permisos validados en el servidor.</span>
             </div>
           </div>
           <div className="login-hero__pattern" aria-hidden="true" />
@@ -105,45 +100,12 @@ export const LoginPage = () => {
           <div className="login-panel__head">
             <span className="eyebrow">Acceso al sistema</span>
             <h2 id="login-title">Iniciar sesión</h2>
-            <p>Seleccione su nivel de acceso e ingrese con sus credenciales institucionales.</p>
+            <p>Ingrese con el correo y la contraseña de su cuenta institucional.</p>
           </div>
 
           {sesionExpirada && (
             <Alert type="info">Su sesión expiró o fue cerrada. Vuelva a ingresar.</Alert>
           )}
-
-          <div className="role-selector" role="radiogroup" aria-label="Nivel de acceso">
-            {Object.values(ROLES).map((rol) => {
-              const info = ROLES_INFO[rol];
-              const activo = rolSeleccionado === rol;
-              return (
-                <button
-                  type="button"
-                  key={rol}
-                  role="radio"
-                  aria-checked={activo}
-                  className={`role-card ${activo ? 'role-card--activo' : ''}`}
-                  onClick={() => {
-                    setRolSeleccionado(rol);
-                    setError('');
-                  }}
-                >
-                  <span className="role-card__icon">
-                    <Icon name={info.icono} size={21} />
-                  </span>
-                  <span className="role-card__body">
-                    <strong>{info.tituloCorto}</strong>
-                    <small>{info.etiqueta}</small>
-                  </span>
-                  <span className="role-card__check" aria-hidden="true">
-                    {activo && <Icon name="check" size={15} />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <p className="role-description">{ROLES_INFO[rolSeleccionado].descripcion}</p>
 
           {error && (
             <Alert type="error" onClose={() => setError('')}>
@@ -202,7 +164,7 @@ export const LoginPage = () => {
                 </>
               ) : (
                 <>
-                  Ingresar como {ROLES_INFO[rolSeleccionado].tituloCorto}
+                  Ingresar al sistema
                   <Icon name="arrowRight" size={18} />
                 </>
               )}
@@ -230,9 +192,15 @@ export const LoginPage = () => {
             </div>
           </details>
 
-          <div className="login-panel__footer">
-            <span>¿Su entidad aún no tiene acceso?</span>
-            <Link to="/registro">Registrar universidad o institución</Link>
+          <div className="login-panel__footer login-panel__footer--stack">
+            <div>
+              <span>¿Es responsable de una institución y aún no tiene acceso?</span>
+              <Link to="/registro">Solicitar registro institucional</Link>
+            </div>
+            <div>
+              <span>¿Ya envió su solicitud?</span>
+              <Link to="/consulta-solicitud">Consultar estado por folio</Link>
+            </div>
           </div>
         </section>
       </div>

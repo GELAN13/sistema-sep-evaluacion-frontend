@@ -1,0 +1,556 @@
+import { useEffect, useState } from 'react';
+import { Alert, Badge, Card, EmptyState, PageLoader } from '../../components/ui/Ui';
+import { Icon } from '../../components/ui/Icon';
+import { Modal } from '../../components/ui/Modal';
+import { periodosService } from '../../services/periodosService';
+import { mensajeDeError } from '../../api/axiosClient';
+import { metaModulo } from '../../models/evaluacionModel';
+import { formatearFecha } from '../../utils/format';
+
+export const InstrumentoPage = () => {
+  const [vista, setVista] = useState('rubros');
+  const [rubros, setRubros] = useState([]);
+  const [aviso, setAviso] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+  const [mensaje, setMensaje] = useState('');
+  const [errorAccion, setErrorAccion] = useState('');
+  const [rubroEdit, setRubroEdit] = useState(null);
+  const [preguntaEdit, setPreguntaEdit] = useState(null);
+  const [nuevaPregunta, setNuevaPregunta] = useState(null);
+  const [avisoEdit, setAvisoEdit] = useState(null);
+  const [procesando, setProcesando] = useState(false);
+
+  const cargar = async () => {
+    setCargando(true);
+    setError('');
+    try {
+      const [rubrosData, avisoData] = await Promise.all([
+        periodosService.instrumento(),
+        periodosService.aviso()
+      ]);
+      setRubros(rubrosData);
+      setAviso(avisoData);
+    } catch (err) {
+      setError(mensajeDeError(err, 'No fue posible cargar el instrumento de evaluación.'));
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  useEffect(() => {
+    cargar();
+  }, []);
+
+  useEffect(() => {
+    if (!mensaje) return undefined;
+    const temporizador = setTimeout(() => setMensaje(''), 6000);
+    return () => clearTimeout(temporizador);
+  }, [mensaje]);
+
+  const guardarRubro = async (evento) => {
+    evento.preventDefault();
+    setProcesando(true);
+    setErrorAccion('');
+    try {
+      const resultado = await periodosService.actualizarRubro(rubroEdit.id, {
+        nombre: rubroEdit.nombre,
+        descripcion: rubroEdit.descripcion,
+        activo: rubroEdit.activo
+      });
+      setMensaje(resultado.mensaje);
+      setRubroEdit(null);
+      cargar();
+    } catch (err) {
+      setErrorAccion(mensajeDeError(err, 'No fue posible actualizar el rubro.'));
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  const guardarPregunta = async (evento) => {
+    evento.preventDefault();
+    setProcesando(true);
+    setErrorAccion('');
+    try {
+      const resultado = await periodosService.actualizarPregunta(preguntaEdit.id, {
+        texto: preguntaEdit.texto,
+        activo: preguntaEdit.activo
+      });
+      setMensaje(resultado.mensaje);
+      setPreguntaEdit(null);
+      cargar();
+    } catch (err) {
+      setErrorAccion(mensajeDeError(err, 'No fue posible actualizar el reactivo.'));
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  const crearPregunta = async (evento) => {
+    evento.preventDefault();
+    setProcesando(true);
+    setErrorAccion('');
+    try {
+      const resultado = await periodosService.agregarPregunta(nuevaPregunta.rubroId, nuevaPregunta.texto);
+      setMensaje(resultado.mensaje);
+      setNuevaPregunta(null);
+      cargar();
+    } catch (err) {
+      setErrorAccion(mensajeDeError(err, 'No fue posible agregar el reactivo.'));
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  const publicarAviso = async (evento) => {
+    evento.preventDefault();
+    setProcesando(true);
+    setErrorAccion('');
+    try {
+      const resultado = await periodosService.publicarAviso({
+        titulo: avisoEdit.titulo,
+        contenido: avisoEdit.contenido,
+        version: avisoEdit.version
+      });
+      setMensaje(resultado.mensaje);
+      setAvisoEdit(null);
+      cargar();
+    } catch (err) {
+      setErrorAccion(mensajeDeError(err, 'No fue posible publicar el aviso.'));
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  if (cargando) return <PageLoader label="Cargando instrumento de evaluación…" />;
+
+  const totalPreguntas = rubros.reduce((suma, rubro) => suma + rubro.preguntas.length, 0);
+  const totalActivas = rubros.reduce(
+    (suma, rubro) => suma + rubro.preguntas.filter((pregunta) => pregunta.activo).length,
+    0
+  );
+
+  return (
+    <div className="container page">
+      <div className="page-header">
+        <div>
+          <span className="eyebrow">Gobierno del instrumento · SEV</span>
+          <h1>Instrumento de evaluación</h1>
+          <p>
+            Administre los siete rubros estratégicos, sus reactivos y el aviso de privacidad vigente.
+            Los cambios afectan los cuestionarios que se abran a partir de este momento.
+          </p>
+        </div>
+        <div className="page-header__meta">
+          <Badge variant="guinda" dot>
+            {rubros.length} rubros · {totalActivas} reactivos activos
+          </Badge>
+          <span>Versión del instrumento 1.0</span>
+        </div>
+      </div>
+
+      {mensaje && (
+        <Alert type="success" onClose={() => setMensaje('')}>
+          {mensaje}
+        </Alert>
+      )}
+      {error && (
+        <Alert type="error" title="Error al cargar el instrumento" onClose={() => setError('')}>
+          {error}
+          <div className="mt-2">
+            <button type="button" className="btn btn--secondary btn--sm" onClick={cargar}>
+              <Icon name="refresh" size={16} />
+              Reintentar
+            </button>
+          </div>
+        </Alert>
+      )}
+      {errorAccion && (
+        <Alert type="error" title="No fue posible completar la acción" onClose={() => setErrorAccion('')}>
+          {errorAccion}
+        </Alert>
+      )}
+
+      <div className="tab-switcher" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={vista === 'rubros'}
+          className={`tab-switcher__btn ${vista === 'rubros' ? 'tab-switcher__btn--active' : ''}`}
+          onClick={() => setVista('rubros')}
+        >
+          <Icon name="clipboard" size={17} />
+          Rubros y reactivos
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={vista === 'aviso'}
+          className={`tab-switcher__btn ${vista === 'aviso' ? 'tab-switcher__btn--active' : ''}`}
+          onClick={() => setVista('aviso')}
+        >
+          <Icon name="shield" size={17} />
+          Aviso de privacidad
+        </button>
+      </div>
+
+      {vista === 'rubros' ? (
+        <>
+          <div className="instrumento-meta">
+            <span>
+              <strong>{totalPreguntas}</strong> reactivos registrados
+            </span>
+            <span>
+              <strong>{totalActivas}</strong> activos para captura
+            </span>
+            <span>Escala de madurez de 1 a 5</span>
+          </div>
+
+          {rubros.map((rubro) => {
+            const meta = metaModulo(rubro.numero);
+            const activos = rubro.preguntas.filter((pregunta) => pregunta.activo).length;
+            return (
+              <Card
+                key={rubro.id}
+                className="rubro-card"
+                title={`${rubro.numero}. ${rubro.nombre}`}
+                subtitle={rubro.descripcion}
+                icon={meta.icono}
+                actions={
+                  <>
+                    <Badge variant={rubro.activo ? 'excelente' : 'neutral'} dot>
+                      {rubro.activo ? 'Activo' : 'Inactivo'}
+                    </Badge>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => {
+                        setRubroEdit({ ...rubro });
+                        setErrorAccion('');
+                      }}
+                    >
+                      <Icon name="document" size={15} />
+                      Editar rubro
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      onClick={() => {
+                        setNuevaPregunta({ rubroId: rubro.id, texto: '' });
+                        setErrorAccion('');
+                      }}
+                    >
+                      <Icon name="clipboard" size={15} />
+                      Agregar reactivo
+                    </button>
+                  </>
+                }
+              >
+                <div className="rubro-card__summary">
+                  <span>
+                    {activos} de {rubro.preguntas.length} reactivos activos
+                  </span>
+                </div>
+                <ol className="reactivos-list">
+                  {rubro.preguntas.map((pregunta) => (
+                    <li key={pregunta.id} className={pregunta.activo ? '' : 'reactivos-list__item--off'}>
+                      <span className="reactivos-list__num">{pregunta.numero}</span>
+                      <p>{pregunta.texto}</p>
+                      <div className="reactivos-list__actions">
+                        <Badge variant={pregunta.activo ? 'proceso' : 'neutral'}>
+                          {pregunta.activo ? 'Activo' : 'Inactivo'}
+                        </Badge>
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--sm"
+                          onClick={() => {
+                            setPreguntaEdit({ ...pregunta });
+                            setErrorAccion('');
+                          }}
+                        >
+                          Editar
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </Card>
+            );
+          })}
+        </>
+      ) : (
+        <Card
+          title="Aviso de privacidad vigente"
+          subtitle="Todo responsable debe aceptarlo antes de iniciar la captura del cuestionario."
+          icon="shield"
+          actions={
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => {
+                setAvisoEdit({
+                  titulo: aviso?.titulo || '',
+                  contenido: aviso?.contenido || '',
+                  version: aviso?.version || '1.0'
+                });
+                setErrorAccion('');
+              }}
+            >
+              <Icon name="document" size={16} />
+              Publicar nueva versión
+            </button>
+          }
+        >
+          {aviso ? (
+            <>
+              <div className="aviso-meta">
+                <div>
+                  <span className="detail-label">Título</span>
+                  <strong>{aviso.titulo}</strong>
+                </div>
+                <div>
+                  <span className="detail-label">Versión</span>
+                  <Badge variant="guinda">{aviso.version}</Badge>
+                </div>
+                <div>
+                  <span className="detail-label">Publicado</span>
+                  <strong>{formatearFecha(aviso.actualizado_en)}</strong>
+                </div>
+              </div>
+              <div className="aviso-content">{aviso.contenido}</div>
+            </>
+          ) : (
+            <EmptyState icon="shield" title="Sin aviso publicado">
+              Publique el aviso de privacidad para habilitar la captura institucional.
+            </EmptyState>
+          )}
+        </Card>
+      )}
+
+      {/* Editar rubro */}
+      <Modal
+        open={Boolean(rubroEdit)}
+        onClose={() => {
+          if (!procesando) setRubroEdit(null);
+        }}
+        title="Editar rubro"
+        subtitle={rubroEdit ? `Rubro ${rubroEdit.numero}` : ''}
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setRubroEdit(null)}
+              disabled={procesando}
+            >
+              Cancelar
+            </button>
+            <button type="submit" form="form-rubro" className="btn btn--primary" disabled={procesando}>
+              {procesando ? 'Guardando…' : 'Guardar cambios'}
+            </button>
+          </>
+        }
+      >
+        <form id="form-rubro" className="form" onSubmit={guardarRubro}>
+          <div className="field">
+            <label htmlFor="rubro-nombre">Nombre del rubro</label>
+            <input
+              id="rubro-nombre"
+              type="text"
+              required
+              minLength={5}
+              maxLength={180}
+              value={rubroEdit?.nombre || ''}
+              onChange={(e) => setRubroEdit((actual) => ({ ...actual, nombre: e.target.value }))}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="rubro-descripcion">Descripción</label>
+            <textarea
+              id="rubro-descripcion"
+              rows={4}
+              minLength={10}
+              maxLength={2000}
+              value={rubroEdit?.descripcion || ''}
+              onChange={(e) => setRubroEdit((actual) => ({ ...actual, descripcion: e.target.value }))}
+            />
+          </div>
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={Boolean(rubroEdit?.activo)}
+              onChange={(e) => setRubroEdit((actual) => ({ ...actual, activo: e.target.checked }))}
+            />
+            <span>Rubro activo para nuevos cuestionarios</span>
+          </label>
+        </form>
+      </Modal>
+
+      {/* Editar reactivo */}
+      <Modal
+        open={Boolean(preguntaEdit)}
+        onClose={() => {
+          if (!procesando) setPreguntaEdit(null);
+        }}
+        title="Editar reactivo"
+        subtitle={preguntaEdit ? `Reactivo ${preguntaEdit.numero}` : ''}
+        size="lg"
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setPreguntaEdit(null)}
+              disabled={procesando}
+            >
+              Cancelar
+            </button>
+            <button type="submit" form="form-pregunta" className="btn btn--primary" disabled={procesando}>
+              {procesando ? 'Guardando…' : 'Guardar reactivo'}
+            </button>
+          </>
+        }
+      >
+        <form id="form-pregunta" className="form" onSubmit={guardarPregunta}>
+          <div className="field">
+            <label htmlFor="pregunta-texto">Texto del reactivo</label>
+            <textarea
+              id="pregunta-texto"
+              rows={5}
+              required
+              minLength={15}
+              maxLength={1000}
+              value={preguntaEdit?.texto || ''}
+              onChange={(e) => setPreguntaEdit((actual) => ({ ...actual, texto: e.target.value }))}
+            />
+          </div>
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={Boolean(preguntaEdit?.activo)}
+              onChange={(e) => setPreguntaEdit((actual) => ({ ...actual, activo: e.target.checked }))}
+            />
+            <span>Reactivo activo para captura</span>
+          </label>
+        </form>
+      </Modal>
+
+      {/* Nuevo reactivo */}
+      <Modal
+        open={Boolean(nuevaPregunta)}
+        onClose={() => {
+          if (!procesando) setNuevaPregunta(null);
+        }}
+        title="Agregar reactivo"
+        subtitle={
+          rubros.find((rubro) => rubro.id === nuevaPregunta?.rubroId)?.nombre || 'Nuevo reactivo'
+        }
+        size="lg"
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setNuevaPregunta(null)}
+              disabled={procesando}
+            >
+              Cancelar
+            </button>
+            <button type="submit" form="form-nueva-pregunta" className="btn btn--primary" disabled={procesando}>
+              {procesando ? 'Agregando…' : 'Agregar reactivo'}
+            </button>
+          </>
+        }
+      >
+        <form id="form-nueva-pregunta" className="form" onSubmit={crearPregunta}>
+          <div className="field">
+            <label htmlFor="nueva-pregunta-texto">Texto del reactivo</label>
+            <textarea
+              id="nueva-pregunta-texto"
+              rows={5}
+              required
+              minLength={15}
+              maxLength={1000}
+              value={nuevaPregunta?.texto || ''}
+              onChange={(e) => setNuevaPregunta((actual) => ({ ...actual, texto: e.target.value }))}
+              placeholder="Escriba una pregunta que pueda responderse con la escala de madurez de 1 a 5."
+            />
+            <span className="field__hint">
+              El reactivo se añadirá con el siguiente número consecutivo del rubro.
+            </span>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Publicar aviso */}
+      <Modal
+        open={Boolean(avisoEdit)}
+        onClose={() => {
+          if (!procesando) setAvisoEdit(null);
+        }}
+        title="Publicar aviso de privacidad"
+        subtitle="La versión publicada sustituye a la vigente y será obligatoria en la captura."
+        size="lg"
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setAvisoEdit(null)}
+              disabled={procesando}
+            >
+              Cancelar
+            </button>
+            <button type="submit" form="form-aviso" className="btn btn--primary" disabled={procesando}>
+              {procesando ? 'Publicando…' : 'Publicar aviso'}
+            </button>
+          </>
+        }
+      >
+        <form id="form-aviso" className="form" onSubmit={publicarAviso}>
+          <div className="form-grid form-grid--title">
+            <div className="field">
+              <label htmlFor="aviso-version">Versión</label>
+              <input
+                id="aviso-version"
+                type="text"
+                required
+                maxLength={20}
+                value={avisoEdit?.version || ''}
+                onChange={(e) => setAvisoEdit((actual) => ({ ...actual, version: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="aviso-titulo">Título</label>
+              <input
+                id="aviso-titulo"
+                type="text"
+                required
+                minLength={8}
+                maxLength={180}
+                value={avisoEdit?.titulo || ''}
+                onChange={(e) => setAvisoEdit((actual) => ({ ...actual, titulo: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="aviso-contenido">Contenido</label>
+            <textarea
+              id="aviso-contenido"
+              rows={14}
+              required
+              minLength={50}
+              maxLength={30000}
+              value={avisoEdit?.contenido || ''}
+              onChange={(e) => setAvisoEdit((actual) => ({ ...actual, contenido: e.target.value }))}
+            />
+            <span className="field__hint">Mínimo 50 caracteres. Se mostrará completo al responsable.</span>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};
+
+export default InstrumentoPage;
