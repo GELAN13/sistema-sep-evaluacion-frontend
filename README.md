@@ -6,8 +6,8 @@ Aplicación web React + Vite desarrollada para la **Secretaría de Educación de
 
 ## Requisitos
 
-- **Node.js** v18+
-- Servidor backend corriendo (puerto 4000 por defecto)
+- **Node.js** 20 o superior
+- Backend corriendo en el puerto 4000, con PostgreSQL y MinIO activos
 
 ---
 
@@ -25,9 +25,10 @@ npm install
 ```
 
 ### 3. Configurar entorno (opcional)
-Por defecto, la API se conecta a `http://localhost:4000/api`. Si requieres otra URL, crea un archivo `.env`:
+En desarrollo, Vite redirige `/api` al backend en `http://localhost:4000` (ver `vite.config.js`).
+Si requieres otra URL, crea un archivo `.env`:
 ```ini
-VITE_API_URL=http://localhost:4000/api
+VITE_API_URL=/api
 ```
 
 ### 4. Iniciar servidor de desarrollo

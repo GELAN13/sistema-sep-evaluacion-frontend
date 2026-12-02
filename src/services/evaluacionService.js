@@ -23,13 +23,18 @@ export const evaluacionService = {
     return data;
   },
 
-  cerrar: async () => {
-    const { data } = await axiosClient.post('/evaluacion/cerrar');
+  cerrar: async (periodo_id) => {
+    const { data } = await axiosClient.post('/evaluacion/cerrar', {
+      periodo_id: periodo_id || undefined
+    });
     return data;
   },
 
-  solicitarReapertura: async (motivo) => {
-    const { data } = await axiosClient.post('/evaluacion/reapertura', { motivo });
+  solicitarReapertura: async (motivo, periodo_id) => {
+    const { data } = await axiosClient.post('/evaluacion/reapertura', {
+      motivo,
+      periodo_id: periodo_id || undefined
+    });
     return data;
   },
 

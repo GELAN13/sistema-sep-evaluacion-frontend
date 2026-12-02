@@ -194,6 +194,7 @@ export const CuestionarioInstitucion = () => {
     setErrorGuardado('');
     try {
       await evaluacionService.guardarExterna({
+        periodo_id: Number(periodoId) || undefined,
         participacion_previa: externa.participacion_previa,
         anio_participacion: externa.participacion_previa ? Number(externa.anio_participacion) : null,
         acreditaciones: externa.acreditaciones,
@@ -216,7 +217,7 @@ export const CuestionarioInstitucion = () => {
     setProcesando(true);
     setErrorGuardado('');
     try {
-      const resultado = await evaluacionService.cerrar();
+      const resultado = await evaluacionService.cerrar(Number(periodoId) || undefined);
       setMensaje(resultado.mensaje);
       setModalCierre(false);
       await cargar(periodoId);
@@ -236,7 +237,10 @@ export const CuestionarioInstitucion = () => {
     setProcesando(true);
     setErrorGuardado('');
     try {
-      const resultado = await evaluacionService.solicitarReapertura(motivoReapertura.trim());
+      const resultado = await evaluacionService.solicitarReapertura(
+        motivoReapertura.trim(),
+        Number(periodoId) || undefined
+      );
       setMensaje(resultado.mensaje);
       setModalReapertura(false);
       setMotivoReapertura('');
