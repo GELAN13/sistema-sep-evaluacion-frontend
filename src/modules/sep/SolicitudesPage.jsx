@@ -113,18 +113,36 @@ export const SolicitudesPage = () => {
     }
   };
 
-  const descargarDocumento = async (solicitud) => {
+  const previsualizarDocumento = async (solicitud) => {
+    // Abrimos la pestaña de inmediato (dentro del gesto del usuario) para que
+    // el navegador no bloquee la ventana mientras se descarga el documento.
+    const ventana = window.open('', '_blank');
+    if (ventana) {
+      try {
+        ventana.document.title = solicitud.documento_nombre || 'Documento de validación';
+        ventana.document.body.innerHTML =
+          '<p style="font-family:Segoe UI,Arial,sans-serif;padding:32px;color:#5b6770">Cargando documento…</p>';
+      } catch {
+        // Algunos navegadores no permiten escribir en la ventana recién abierta.
+      }
+    }
+
     try {
       const blob = await solicitudesService.documento(solicitud.id);
-      const url = URL.createObjectURL(blob);
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.download = solicitud.documento_nombre || 'documento-validacion';
-      document.body.appendChild(enlace);
-      enlace.click();
-      document.body.removeChild(enlace);
-      URL.revokeObjectURL(url);
+      // Forzamos el tipo MIME registrado para que PDF e imágenes se muestren
+      // en línea en lugar de descargarse.
+      const tipo = solicitud.documento_mime || blob.type || 'application/pdf';
+      const archivo = blob.type === tipo ? blob : new Blob([blob], { type: tipo });
+      const url = URL.createObjectURL(archivo);
+
+      if (ventana) {
+        ventana.location.href = url;
+      } else {
+        window.open(url, '_blank', 'noopener');
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 300000);
     } catch (err) {
+      if (ventana) ventana.close();
       setErrorAccion(mensajeDeError(err, 'El documento ya no está disponible en el servidor.'));
     }
   };
@@ -607,10 +625,10 @@ export const SolicitudesPage = () => {
               <button
                 type="button"
                 className="btn btn--secondary btn--sm"
-                onClick={() => descargarDocumento(detalle)}
+                onClick={() => previsualizarDocumento(detalle)}
               >
-                <Icon name="download" size={16} />
-                Descargar documento
+                <Icon name="external" size={16} />
+                Previsualizar documento
               </button>
             </div>
           </>
