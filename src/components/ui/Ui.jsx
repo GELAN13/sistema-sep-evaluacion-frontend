@@ -1,3 +1,4 @@
+/** Componentes básicos de interfaz. */
 import { Icon } from './Icon';
 
 export const Card = ({ title, subtitle, actions, icon, children, className = '', bodyClassName = '' }) => (

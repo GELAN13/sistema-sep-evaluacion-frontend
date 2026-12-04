@@ -1,3 +1,4 @@
+/** Escala, módulos y utilidades de evaluación. */
 export const ESCALA = [
   { valor: 1, etiqueta: 'Inexistente o no documentado', corta: 'Inexistente' },
   { valor: 2, etiqueta: 'Existente parcialmente', corta: 'Parcial' },

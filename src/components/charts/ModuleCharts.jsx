@@ -1,3 +1,4 @@
+/** Gráficas comparativas por rubro y nivel de madurez. */
 import { useEffect, useState } from 'react';
 import {
   Bar,

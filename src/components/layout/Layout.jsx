@@ -1,3 +1,4 @@
+/** Estructura general con barra de navegación. */
 import { Outlet } from 'react-router-dom';
 import { NavbarGobierno } from './NavbarGobierno';
 import { FooterGobierno } from './FooterGobierno';

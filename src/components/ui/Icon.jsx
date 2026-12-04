@@ -1,3 +1,4 @@
+/** Iconos SVG reutilizables. */
 const paths = {
   shield: (
     <path d="M12 3l7 3v5.2c0 4.4-3 8.4-7 9.8-4-1.4-7-5.4-7-9.8V6l7-3z" />

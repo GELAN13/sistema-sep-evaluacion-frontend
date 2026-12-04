@@ -1,3 +1,4 @@
+/** Gestión del instrumento de evaluación. */
 import { useEffect, useState } from 'react';
 import { Alert, Badge, Card, EmptyState, PageLoader } from '../../components/ui/Ui';
 import { Icon } from '../../components/ui/Icon';

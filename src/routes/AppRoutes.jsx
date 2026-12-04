@@ -1,3 +1,4 @@
+/** Definición de rutas de la aplicación. */
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from '../components/layout/Layout';

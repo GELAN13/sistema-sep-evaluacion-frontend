@@ -1,3 +1,4 @@
+/** Revisión de solicitudes de acceso. */
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -113,9 +114,9 @@ export const SolicitudesPage = () => {
     }
   };
 
+  /** Abre el documento en una pestaña nueva para previsualizarlo. */
   const previsualizarDocumento = async (solicitud) => {
-    // Abrimos la pestaña de inmediato (dentro del gesto del usuario) para que
-    // el navegador no bloquee la ventana mientras se descarga el documento.
+    // La pestaña se abre dentro del clic del usuario para que el navegador no la bloquee.
     const ventana = window.open('', '_blank');
     if (ventana) {
       try {
@@ -129,8 +130,7 @@ export const SolicitudesPage = () => {
 
     try {
       const blob = await solicitudesService.documento(solicitud.id);
-      // Forzamos el tipo MIME registrado para que PDF e imágenes se muestren
-      // en línea en lugar de descargarse.
+      // Se fuerza el MIME registrado para que PDF e imágenes se vean en línea.
       const tipo = solicitud.documento_mime || blob.type || 'application/pdf';
       const archivo = blob.type === tipo ? blob : new Blob([blob], { type: tipo });
       const url = URL.createObjectURL(archivo);

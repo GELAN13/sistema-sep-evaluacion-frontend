@@ -1,3 +1,4 @@
+/** Tablero del subsistema. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {

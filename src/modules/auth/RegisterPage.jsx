@@ -1,3 +1,4 @@
+/** Registro público de responsables institucionales. */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { AuthLayout } from '../../components/layout/AuthLayout';

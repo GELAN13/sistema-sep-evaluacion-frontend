@@ -1,3 +1,4 @@
+/** Tablero general de la SEV. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Alert, Badge, Card, EmptyState, KpiCard, PageLoader, ProgressBar } from '../../components/ui/Ui';

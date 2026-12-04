@@ -1,3 +1,4 @@
+/** Constantes de estados y títulos. */
 export const TITULOS = ['Lic.', 'Ing.', 'Mtro.', 'Mtra.', 'Dr.', 'Dra.'];
 
 export const ESTADOS_SOLICITUD = {

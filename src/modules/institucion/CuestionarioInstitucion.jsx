@@ -1,3 +1,4 @@
+/** Captura del cuestionario institucional. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -302,7 +303,6 @@ export const CuestionarioInstitucion = () => {
     ESTADOS_CUESTIONARIO.SIN_INICIAR;
   const avisoVigente = datos.aviso;
 
-  // ------------------------------------------------------------------ Aviso
   if (sinAviso) {
     return (
       <div className="container page">

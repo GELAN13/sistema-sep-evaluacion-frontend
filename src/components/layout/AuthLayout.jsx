@@ -1,3 +1,4 @@
+/** Marco visual para las pantallas de acceso. */
 import { FooterGobierno } from './FooterGobierno';
 
 export const AuthLayout = ({ children }) => (

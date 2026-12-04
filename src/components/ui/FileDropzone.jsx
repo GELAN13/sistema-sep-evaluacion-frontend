@@ -1,3 +1,4 @@
+/** Zona para seleccionar o arrastrar archivos. */
 import { useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
 

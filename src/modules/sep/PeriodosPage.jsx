@@ -1,3 +1,4 @@
+/** Gestión de periodos. */
 import { useEffect, useState } from 'react';
 import { Alert, Badge, Card, EmptyState, KpiCard, PageLoader } from '../../components/ui/Ui';
 import { Icon } from '../../components/ui/Icon';

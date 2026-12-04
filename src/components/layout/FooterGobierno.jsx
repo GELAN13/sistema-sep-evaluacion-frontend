@@ -1,3 +1,4 @@
+/** Pie de página institucional. */
 export const FooterGobierno = () => (
   <footer className="site-footer">
     <div className="container site-footer__inner">

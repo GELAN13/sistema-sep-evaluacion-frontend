@@ -1,3 +1,4 @@
+/** Roles, permisos y rutas de inicio. */
 export const ROLES = {
   PRINCIPAL: 'ROL_PRINCIPAL',
   ADMIN_ACCESOS: 'ADMIN_ACCESOS',

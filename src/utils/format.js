@@ -1,3 +1,4 @@
+/** Utilidades de formato y descarga. */
 export const formatearPromedio = (valor, decimales = 2) => {
   if (valor === null || valor === undefined || valor === '') return '—';
   const numero = Number(valor);

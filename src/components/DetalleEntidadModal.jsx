@@ -1,3 +1,4 @@
+/** Detalle de una institución o subsistema. */
 import { formatearPromedio } from '../utils/format';
 import { Badge, ProgressBar, ScoreBadge } from './ui/Ui';
 import { Modal } from './ui/Modal';

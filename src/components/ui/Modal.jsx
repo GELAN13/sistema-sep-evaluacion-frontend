@@ -1,3 +1,4 @@
+/** Ventana modal reutilizable. */
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
