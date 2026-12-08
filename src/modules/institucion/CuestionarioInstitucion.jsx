@@ -19,7 +19,6 @@ import { mensajeDeError } from '../../api/axiosClient';
 import { formatearFecha, formatearPromedio } from '../../utils/format';
 import { ESTADOS_CUESTIONARIO } from '../../utils/constantes';
 
-const ETIQUETAS_ESCALA = Object.fromEntries(ESCALA.map((item) => [item.valor, item.etiqueta]));
 const EXTERNA_INDEX = 7;
 
 const EXTERNA_INICIAL = {
@@ -289,7 +288,7 @@ export const CuestionarioInstitucion = () => {
     return (
       <div className="container page">
         <EmptyState icon="clipboard" title="Instrumento no disponible">
-          La SEV aún no ha configurado rubros y reactivos para el periodo seleccionado.
+          La SEV aún no ha configurado dimensiones y reactivos para el periodo seleccionado.
         </EmptyState>
       </div>
     );
@@ -311,7 +310,7 @@ export const CuestionarioInstitucion = () => {
             <span className="eyebrow">Autoevaluación institucional · Paso 1 de 2</span>
             <h1>{datos.institucion.nombre}</h1>
             <p>
-              Antes de iniciar la captura del instrumento de siete rubros, lea y acepte el aviso de
+              Antes de iniciar la captura del instrumento de siete dimensiones, lea y acepte el aviso de
               privacidad vigente para el periodo {datos.periodo.nombre}.
             </p>
           </div>
@@ -335,6 +334,24 @@ export const CuestionarioInstitucion = () => {
         )}
 
         <Card
+          title="¿Qué se evalúa y a quién va dirigido?"
+          subtitle="Información general antes de iniciar la captura."
+          icon="info"
+        >
+          <p>
+            El instrumento evalúa el nivel de madurez institucional de su institución en siete
+            dimensiones estratégicas (gobernanza, desarrollo académico, investigación, vinculación,
+            inclusión, evaluación institucional y vanguardia tecnológica) y un apartado de evaluación
+            externa, mediante una escala de 1 a 5.
+          </p>
+          <p>
+            Está dirigido a las instituciones de educación superior públicas y privadas con RVOE en
+            Veracruz, a través de la persona responsable designada por la institución. La información
+            permite a la SEV generar indicadores comparables y orientar planes de mejora.
+          </p>
+        </Card>
+
+        <Card
           title={avisoVigente?.titulo || 'Aviso de privacidad'}
           subtitle={
             avisoVigente
@@ -353,7 +370,7 @@ export const CuestionarioInstitucion = () => {
                   onChange={(evento) => setAceptaAviso(evento.target.checked)}
                 />
                 <span>
-                  He leído y comprendido el aviso de privacidad. Otorgan mi consentimiento para el
+                  He leído y comprendido el aviso de privacidad. Otorgo mi consentimiento para el
                   tratamiento de mis datos personales conforme a sus finalidades.
                 </span>
               </label>
@@ -392,6 +409,20 @@ export const CuestionarioInstitucion = () => {
     );
   }
 
+  // La escala se administra desde la base de datos; si por alguna razón no
+  // llega en la respuesta se usa la definición local como respaldo.
+  const escalaVigente = (datos.escala?.length ? datos.escala : ESCALA).map((nivel) => ({
+    valor: Number(nivel.valor),
+    descripcion: nivel.descripcion || nivel.etiqueta || '',
+    significado: nivel.significado || ''
+  }));
+  const etiquetaEscala = Object.fromEntries(
+    escalaVigente.map((nivel) => [nivel.valor, nivel.descripcion])
+  );
+  const significadoEscala = Object.fromEntries(
+    escalaVigente.map((nivel) => [nivel.valor, nivel.significado])
+  );
+
   const actual = rubros[moduloActivo];
   const esExterna = moduloActivo === EXTERNA_INDEX || !actual;
   const meta = !esExterna ? metaModulo(actual.numero) : metaModulo(EXTERNA_INDEX);
@@ -411,7 +442,7 @@ export const CuestionarioInstitucion = () => {
           <h1>{datos.institucion.nombre}</h1>
           <p>
             {datos.institucion.subsistema_nombre} · {datos.institucion.municipio},{' '}
-            {datos.institucion.estado}. Instrumento de siete rubros y evaluación externa con escala
+            {datos.institucion.estado}. Instrumento de siete dimensiones y evaluación externa con escala
             de madurez de 1 a 5.
           </p>
         </div>
@@ -488,7 +519,7 @@ export const CuestionarioInstitucion = () => {
       <div className="cuestionario-layout">
         <div className="cuestionario-main" ref={contenedorRef}>
           <Card bodyClassName="card__body--flush" className="module-card">
-            <div className="module-tabs" role="tablist" aria-label="Rubros de evaluación">
+            <div className="module-tabs" role="tablist" aria-label="Dimensiones de evaluación">
               {rubros.map((rubro, indice) => {
                 const respondidasRubro = respondidasPorRubro[rubro.id] || 0;
                 const completo = respondidasRubro === rubro.preguntas.length;
@@ -547,9 +578,16 @@ export const CuestionarioInstitucion = () => {
                       </h2>
                       <p>
                         Registre si la institución ha participado en ejercicios de evaluación externa
-                        y si cuenta con acreditaciones vigentes. Esta información complementa los
-                        siete rubros.
+                        y si cuenta con acreditaciones vigentes. Esta información complementa las
+                        siete dimensiones.
                       </p>
+                      <div className="dimension-context">
+                        Este apartado acredita, mediante constancias, informes y registros
+                        institucionales, la participación de la institución en procesos de evaluación
+                        externa y la vigencia de sus acreditaciones. Comprueba formalmente la
+                        rendición de cuentas ante organismos evaluadores y la incorporación de sus
+                        recomendaciones en los planes de mejora institucional.
+                      </div>
                     </div>
                     <div className="module-content__score">
                       <span>Estado</span>
@@ -702,16 +740,19 @@ export const CuestionarioInstitucion = () => {
                   <header className="module-content__head">
                     <div>
                       <span className="eyebrow">
-                        Rubro {actual.numero} de {rubros.length}
+                        Dimensión {actual.numero} de {rubros.length}
                       </span>
                       <h2>
                         <span className="module-dot" style={{ background: meta.color }} />
                         {actual.nombre}
                       </h2>
                       <p>{actual.descripcion}</p>
+                      {actual.contexto && (
+                        <div className="dimension-context">{actual.contexto}</div>
+                      )}
                     </div>
                     <div className="module-content__score">
-                      <span>Avance del rubro</span>
+                      <span>Avance de la dimensión</span>
                       <strong>{respondidasActual}</strong>
                       <small>de {totalActual} reactivos</small>
                     </div>
@@ -747,28 +788,49 @@ export const CuestionarioInstitucion = () => {
                             role="radiogroup"
                             aria-label={`Valoración del reactivo ${pregunta.numero}`}
                           >
-                            {ESCALA.map((opcion) => (
-                              <button
-                                type="button"
-                                key={opcion.valor}
-                                role="radio"
-                                aria-checked={valorSeleccionado === opcion.valor}
-                                aria-label={`${opcion.valor}, ${opcion.etiqueta}`}
-                                title={opcion.etiqueta}
-                                className={`scale-btn ${
-                                  valorSeleccionado === opcion.valor ? 'scale-btn--activo' : ''
-                                }`}
-                                onClick={() => seleccionarValor(pregunta.id, opcion.valor)}
-                                disabled={!puedeEditar}
-                              >
-                                {opcion.valor}
-                              </button>
-                            ))}
-                            <span className="question__selected-label">
-                              {valorSeleccionado
-                                ? `${valorSeleccionado} · ${ETIQUETAS_ESCALA[valorSeleccionado]}`
-                                : 'Sin respuesta'}
-                            </span>
+                            <div className="scale-options">
+                              {escalaVigente.map((opcion) => (
+                                <button
+                                  type="button"
+                                  key={opcion.valor}
+                                  role="radio"
+                                  aria-checked={valorSeleccionado === opcion.valor}
+                                  aria-label={`${opcion.valor}, ${opcion.descripcion}`}
+                                  title={
+                                    opcion.significado
+                                      ? `${opcion.descripcion}: ${opcion.significado}`
+                                      : opcion.descripcion
+                                  }
+                                  className={`scale-option ${
+                                    valorSeleccionado === opcion.valor ? 'scale-option--activo' : ''
+                                  }`}
+                                  onClick={() => seleccionarValor(pregunta.id, opcion.valor)}
+                                  disabled={!puedeEditar}
+                                >
+                                  <span className="scale-option__num">{opcion.valor}</span>
+                                  <span className="scale-option__label">{opcion.descripcion}</span>
+                                </button>
+                              ))}
+                            </div>
+                            <div
+                              className={`scale-meaning ${
+                                valorSeleccionado ? '' : 'scale-meaning--empty'
+                              }`}
+                              aria-live="polite"
+                            >
+                              {valorSeleccionado ? (
+                                <>
+                                  <strong>
+                                    {valorSeleccionado} · {etiquetaEscala[valorSeleccionado]}
+                                  </strong>
+                                  {significadoEscala[valorSeleccionado] && (
+                                    <p>{significadoEscala[valorSeleccionado]}</p>
+                                  )}
+                                </>
+                              ) : (
+                                'Seleccione un valor para ver su significado.'
+                              )}
+                            </div>
                           </div>
                         </article>
                       );
@@ -783,7 +845,7 @@ export const CuestionarioInstitucion = () => {
                       onClick={() => cambiarModulo(moduloActivo - 1)}
                     >
                       <Icon name="arrowLeft" size={17} />
-                      Rubro anterior
+                      Dimensión anterior
                     </button>
 
                     <button
@@ -810,7 +872,7 @@ export const CuestionarioInstitucion = () => {
                       className="btn btn--secondary"
                       onClick={() => cambiarModulo(moduloActivo + 1)}
                     >
-                      Siguiente: {moduloActivo === rubros.length - 1 ? 'Evaluación externa' : 'rubro'}
+                      Siguiente: {moduloActivo === rubros.length - 1 ? 'Evaluación externa' : 'dimensión'}
                       <Icon name="arrowRight" size={17} />
                     </button>
                   </div>
@@ -879,7 +941,7 @@ export const CuestionarioInstitucion = () => {
             </dl>
           </Card>
 
-          <Card title="Avance por rubro" icon="chart" className="side-card">
+          <Card title="Avance por dimensión" icon="chart" className="side-card">
             <div className="side-results">
               {rubros.map((rubro, indice) => {
                 const respondidasRubro = respondidasPorRubro[rubro.id] || 0;
@@ -910,10 +972,15 @@ export const CuestionarioInstitucion = () => {
 
           <Card title="Escala de madurez" icon="info" className="side-card">
             <ol className="scale-legend">
-              {ESCALA.map((opcion) => (
+              {escalaVigente.map((opcion) => (
                 <li key={opcion.valor}>
                   <span>{opcion.valor}</span>
-                  {opcion.etiqueta}
+                  <div className="scale-legend__text">
+                    <strong>{opcion.descripcion}</strong>
+                    {opcion.significado && (
+                      <small className="scale-legend__meaning">{opcion.significado}</small>
+                    )}
+                  </div>
                 </li>
               ))}
             </ol>

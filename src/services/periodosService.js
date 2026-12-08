@@ -37,6 +37,16 @@ export const periodosService = {
     const { data } = await axiosClient.get('/admin/instrumento');
     return data.rubros;
   },
+  /** Obtiene la escala de madurez configurada. */
+  escala: async () => {
+    const { data } = await axiosClient.get('/admin/escala');
+    return data.escala;
+  },
+  /** Actualiza la etiqueta y el significado de un nivel de la escala. */
+  actualizarEscala: async (valor, datos) => {
+    const { data } = await axiosClient.patch(`/admin/escala/${valor}`, datos);
+    return data;
+  },
   /** Agrega una pregunta a un rubro. */
   agregarPregunta: async (rubroId, texto) => {
     const { data } = await axiosClient.post(`/admin/rubros/${rubroId}/preguntas`, { texto });

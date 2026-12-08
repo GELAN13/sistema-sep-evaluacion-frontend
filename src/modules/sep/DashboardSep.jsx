@@ -1,7 +1,7 @@
 /** Tablero general de la SEV. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
-import { Alert, Badge, Card, EmptyState, KpiCard, PageLoader, ProgressBar } from '../../components/ui/Ui';
+import { Alert, Card, EmptyState, KpiCard, PageLoader, ProgressBar } from '../../components/ui/Ui';
+import { WelcomeHero } from '../../components/layout/WelcomeHero';
 import { Icon } from '../../components/ui/Icon';
 import { BarrasModulos, DistribucionNiveles, RadarModulos } from '../../components/charts/ModuleCharts';
 import { DetalleEntidadModal } from '../../components/DetalleEntidadModal';
@@ -27,7 +27,6 @@ const FILTROS_INICIALES = {
 };
 
 export const DashboardSep = () => {
-  const { usuario } = useAuth();
   const [catalogos, setCatalogos] = useState({
     subsistemas: [],
     instituciones: [],
@@ -209,23 +208,13 @@ export const DashboardSep = () => {
 
   return (
     <div className="container page">
-      {/* Cabecera institucional SEV */}
-      <div className="page-header">
-        <div>
-          <span className="eyebrow">Secretaría de Educación de Veracruz · SEV</span>
-          <h1>Indicadores de evaluación institucional</h1>
-          <p>
-            {usuario?.nombre || 'Autoridad educativa'}, supervise el desempeño institucional en el Estado de Veracruz
-            por tipo de control (público / privado con RVOE), región y municipio.
-          </p>
-        </div>
-        <div className="page-header__meta">
-          <Badge variant="guinda" dot>
-            Estado de Veracruz
-          </Badge>
-          <span>SEV · Actualización en tiempo real</span>
-        </div>
-      </div>
+      <WelcomeHero
+        eyebrow="Secretaría de Educación de Veracruz · SEV"
+        title="Indicadores de evaluación institucional"
+        description="Supervise el desempeño de las instituciones de educación superior del Estado de Veracruz por tipo de control (público o privado con RVOE), región y municipio."
+        sealValue="SEV"
+        sealLabel="Panel estatal de indicadores"
+      />
 
       {/* Tarjeta de Filtros de la SEV con agrupación de Públicas y Privadas RVOE */}
       <Card

@@ -1,9 +1,9 @@
 /** Tablero del subsistema. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { WelcomeHero } from '../../components/layout/WelcomeHero';
 import {
   Alert,
-  Badge,
   Card,
   EmptyState,
   KpiCard,
@@ -125,22 +125,15 @@ export const DashboardSubsistema = () => {
 
   return (
     <div className="container page">
-      <div className="page-header">
-        <div>
-          <span className="eyebrow">Panel de subsistema</span>
-          <h1>{usuario?.subsistema_nombre || 'Panel universitario'}</h1>
-          <p>
-            Monitoree el desempeño de las facultades y planteles adscritos a su universidad, con
-            indicadores globales o por institución.
-          </p>
-        </div>
-        <div className="page-header__meta">
-          <Badge variant="dorado" dot>
-            {usuario?.estado} · Región {usuario?.region}
-          </Badge>
-          <span>Alcance: {formatearEntero(resumen?.total_instituciones || instituciones.length)} facultades</span>
-        </div>
-      </div>
+      <WelcomeHero
+        eyebrow="Panel de subsistema"
+        title={usuario?.subsistema_nombre || 'Panel universitario'}
+        description="Monitoree el desempeño de las facultades y planteles adscritos a su universidad, con indicadores globales o por institución."
+        sealValue={usuario?.estado || 'Veracruz'}
+        sealLabel={`Región ${usuario?.region || 'estatal'} · ${formatearEntero(
+          resumen?.total_instituciones || instituciones.length
+        )} facultades`}
+      />
 
       <Card
         title="Filtrar por facultad"

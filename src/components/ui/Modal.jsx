@@ -7,24 +7,44 @@ export const Modal = ({ open, onClose, title, subtitle, children, footer, size =
   const tituloId = useId();
   const contenedorRef = useRef(null);
   const cerrarRef = useRef(null);
+  // `onClose` suele ser una función inline que cambia en cada render. Guardarla
+  // en una referencia evita que el efecto se vuelva a ejecutar mientras el
+  // usuario escribe y le robe el foco al campo activo.
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return undefined;
 
     const manejarTecla = (evento) => {
-      if (evento.key === 'Escape') onClose?.();
+      if (evento.key === 'Escape') onCloseRef.current?.();
     };
 
     const overflowAnterior = document.body.style.overflow;
+    const focoAnterior = document.activeElement;
     document.body.style.overflow = 'hidden';
     document.addEventListener('keydown', manejarTecla);
-    cerrarRef.current?.focus();
+
+    // Enfocar una sola vez el primer campo del formulario (o el botón de
+    // cierre si no hay campos). Antes se enfocaba el botón de cierre en cada
+    // render, lo que movía el cursor fuera del input después de cada letra.
+    const temporizador = setTimeout(() => {
+      const primerCampo = contenedorRef.current?.querySelector(
+        'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])'
+      );
+      (primerCampo || cerrarRef.current)?.focus();
+    }, 0);
 
     return () => {
+      clearTimeout(temporizador);
       document.body.style.overflow = overflowAnterior;
       document.removeEventListener('keydown', manejarTecla);
+      if (focoAnterior instanceof HTMLElement) focoAnterior.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -32,7 +52,7 @@ export const Modal = ({ open, onClose, title, subtitle, children, footer, size =
     <div
       className="modal-backdrop"
       onMouseDown={(evento) => {
-        if (evento.target === evento.currentTarget) onClose?.();
+        if (evento.target === evento.currentTarget) onCloseRef.current?.();
       }}
     >
       <div
@@ -50,7 +70,7 @@ export const Modal = ({ open, onClose, title, subtitle, children, footer, size =
           <button
             type="button"
             className="modal__close"
-            onClick={onClose}
+            onClick={() => onCloseRef.current?.()}
             aria-label="Cerrar ventana"
             ref={cerrarRef}
           >

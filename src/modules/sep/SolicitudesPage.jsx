@@ -11,6 +11,7 @@ import {
 import { Icon } from '../../components/ui/Icon';
 import { Modal } from '../../components/ui/Modal';
 import { useAuth } from '../../context/AuthContext';
+import { WelcomeHero } from '../../components/layout/WelcomeHero';
 import { solicitudesService } from '../../services/solicitudesService';
 import { mensajeDeError } from '../../api/axiosClient';
 import { formatearFecha } from '../../utils/format';
@@ -215,22 +216,13 @@ export const SolicitudesPage = () => {
 
   return (
     <div className="container page">
-      <div className="page-header">
-        <div>
-          <span className="eyebrow">Administración de accesos · SEV Veracruz</span>
-          <h1>Solicitudes de acceso y reaperturas</h1>
-          <p>
-            Revise las solicitudes de responsables institucionales, valide el documento adjunto y
-            apruebe el acceso. La aprobación genera una contraseña temporal y la envía por correo.
-          </p>
-        </div>
-        <div className="page-header__meta">
-          <Badge variant="dorado" dot>
-            Validación documental
-          </Badge>
-          <span>Filtre por institución, IES o estado</span>
-        </div>
-      </div>
+      <WelcomeHero
+        eyebrow="Administración de accesos · SEV Veracruz"
+        title="Solicitudes de acceso y reaperturas"
+        description="Revise las solicitudes de responsables institucionales, valide el documento adjunto y apruebe el acceso. La aprobación genera una contraseña temporal y la envía por correo."
+        sealValue="Accesos"
+        sealLabel="Validación documental"
+      />
 
       {mensaje && (
         <Alert type="success" onClose={() => setMensaje('')}>

@@ -17,16 +17,6 @@ const CUENTAS_PRUEBA = [
   { correo: 'fca@uv.mx', etiqueta: 'Facultad (FCA)' }
 ];
 
-const RUBROS = [
-  'Gobernanza y gestión',
-  'Desarrollo académico',
-  'Investigación',
-  'Vinculación social',
-  'Inclusión y equidad',
-  'Evaluación y mejora',
-  'Innovación y tecnología'
-];
-
 export const LoginPage = () => {
   const { usuario, iniciarSesion } = useAuth();
   const navigate = useNavigate();
@@ -77,21 +67,28 @@ export const LoginPage = () => {
             <p>
               Un espacio único para que la Secretaría de Educación de Veracruz, universidades
               públicas e instituciones particulares con RVOE consulten indicadores y den
-              seguimiento a los siete rubros estratégicos institucionales.
+              seguimiento a la evaluación institucional.
             </p>
 
-            <ul className="login-hero__list">
-              {RUBROS.map((rubro, indice) => (
-                <li key={rubro}>
-                  <span>{String(indice + 1).padStart(2, '0')}</span>
-                  {rubro}
-                </li>
-              ))}
-            </ul>
+            <div className="login-hero__brief">
+              <p>
+                <strong>¿Qué se evalúa?</strong> El nivel de madurez institucional en siete
+                dimensiones estratégicas y un apartado de evaluación externa, mediante una escala
+                de 1 a 5.
+              </p>
+              <p>
+                <strong>¿A quién va dirigido?</strong> A responsables de instituciones de
+                educación superior públicas y privadas con RVOE en Veracruz, así como a las áreas
+                de la SEV que dan seguimiento al proceso.
+              </p>
+            </div>
 
             <div className="login-hero__note">
               <Icon name="shield" size={18} />
-              <span>Acceso seguro con autenticación JWT y permisos validados en el servidor.</span>
+              <span>
+                Acceso protegido con usuario y contraseña: cada persona consulta únicamente la
+                información y las funciones que le corresponden.
+              </span>
             </div>
           </div>
           <div className="login-hero__pattern" aria-hidden="true" />

@@ -129,6 +129,7 @@ export const PanelAutoridadEducativa = () => {
             <div>
               <strong>Bienvenido(a), {nombreResponsable || 'responsable institucional'}</strong>
               <span>
+                {usuario?.cargo ? `${usuario.cargo} · ` : ''}
                 {institucion?.nombre || usuario?.institucion_nombre}
                 {institucion?.subsistema_nombre ? ` · ${institucion.subsistema_nombre}` : ''}
               </span>

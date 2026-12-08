@@ -11,6 +11,8 @@ import { formatearFecha } from '../../utils/format';
 export const InstrumentoPage = () => {
   const [vista, setVista] = useState('rubros');
   const [rubros, setRubros] = useState([]);
+  const [escala, setEscala] = useState([]);
+  const [escalaOriginal, setEscalaOriginal] = useState([]);
   const [aviso, setAviso] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -26,12 +28,15 @@ export const InstrumentoPage = () => {
     setCargando(true);
     setError('');
     try {
-      const [rubrosData, avisoData] = await Promise.all([
+      const [rubrosData, avisoData, escalaData] = await Promise.all([
         periodosService.instrumento(),
-        periodosService.aviso()
+        periodosService.aviso(),
+        periodosService.escala()
       ]);
       setRubros(rubrosData);
       setAviso(avisoData);
+      setEscala(escalaData || []);
+      setEscalaOriginal((escalaData || []).map((nivel) => ({ ...nivel })));
     } catch (err) {
       setError(mensajeDeError(err, 'No fue posible cargar el instrumento de evaluación.'));
     } finally {
@@ -57,6 +62,7 @@ export const InstrumentoPage = () => {
       const resultado = await periodosService.actualizarRubro(rubroEdit.id, {
         nombre: rubroEdit.nombre,
         descripcion: rubroEdit.descripcion,
+        contexto: rubroEdit.contexto,
         activo: rubroEdit.activo
       });
       setMensaje(resultado.mensaje);
@@ -104,6 +110,46 @@ export const InstrumentoPage = () => {
     }
   };
 
+  const actualizarNivelLocal = (valor, campo, texto) => {
+    setEscala((actual) =>
+      actual.map((nivel) => (nivel.valor === valor ? { ...nivel, [campo]: texto } : nivel))
+    );
+  };
+
+  const guardarEscala = async () => {
+    setProcesando(true);
+    setErrorAccion('');
+    try {
+      const cambios = escala.filter((nivel) => {
+        const original = escalaOriginal.find((item) => item.valor === nivel.valor);
+        return (
+          !original ||
+          original.descripcion !== nivel.descripcion ||
+          (original.significado || '') !== (nivel.significado || '')
+        );
+      });
+
+      if (!cambios.length) {
+        setMensaje('No hay cambios pendientes en la escala de madurez.');
+        return;
+      }
+
+      for (const nivel of cambios) {
+        await periodosService.actualizarEscala(nivel.valor, {
+          descripcion: nivel.descripcion,
+          significado: nivel.significado
+        });
+      }
+
+      setEscalaOriginal(escala.map((nivel) => ({ ...nivel })));
+      setMensaje('Escala de madurez actualizada correctamente.');
+    } catch (err) {
+      setErrorAccion(mensajeDeError(err, 'No fue posible actualizar la escala de madurez.'));
+    } finally {
+      setProcesando(false);
+    }
+  };
+
   const publicarAviso = async (evento) => {
     evento.preventDefault();
     setProcesando(true);
@@ -139,13 +185,14 @@ export const InstrumentoPage = () => {
           <span className="eyebrow">Gobierno del instrumento · SEV</span>
           <h1>Instrumento de evaluación</h1>
           <p>
-            Administre los siete rubros estratégicos, sus reactivos y el aviso de privacidad vigente.
-            Los cambios afectan los cuestionarios que se abran a partir de este momento.
+            Administre las siete dimensiones estratégicas, sus reactivos, la escala de madurez y el
+            aviso de privacidad vigente. Los cambios afectan los cuestionarios que se abran a partir
+            de este momento.
           </p>
         </div>
         <div className="page-header__meta">
           <Badge variant="guinda" dot>
-            {rubros.length} rubros · {totalActivas} reactivos activos
+            {rubros.length} dimensiones · {totalActivas} reactivos activos
           </Badge>
           <span>Versión del instrumento 1.0</span>
         </div>
@@ -182,7 +229,17 @@ export const InstrumentoPage = () => {
           onClick={() => setVista('rubros')}
         >
           <Icon name="clipboard" size={17} />
-          Rubros y reactivos
+          Dimensiones y reactivos
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={vista === 'escala'}
+          className={`tab-switcher__btn ${vista === 'escala' ? 'tab-switcher__btn--active' : ''}`}
+          onClick={() => setVista('escala')}
+        >
+          <Icon name="chart" size={17} />
+          Escala de madurez
         </button>
         <button
           type="button"
@@ -232,7 +289,7 @@ export const InstrumentoPage = () => {
                       }}
                     >
                       <Icon name="document" size={15} />
-                      Editar rubro
+                      Editar dimensión
                     </button>
                     <button
                       type="button"
@@ -253,6 +310,7 @@ export const InstrumentoPage = () => {
                     {activos} de {rubro.preguntas.length} reactivos activos
                   </span>
                 </div>
+                {rubro.contexto && <div className="dimension-context">{rubro.contexto}</div>}
                 <ol className="reactivos-list">
                   {rubro.preguntas.map((pregunta) => (
                     <li key={pregunta.id} className={pregunta.activo ? '' : 'reactivos-list__item--off'}>
@@ -280,6 +338,59 @@ export const InstrumentoPage = () => {
             );
           })}
         </>
+      ) : vista === 'escala' ? (
+        <Card
+          title="Escala de madurez institucional"
+          subtitle="Cada valor de la escala tiene una etiqueta corta y un significado que se muestra como subtítulo al responder el cuestionario."
+          icon="chart"
+          actions={
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={guardarEscala}
+              disabled={procesando}
+            >
+              <Icon name="check" size={16} />
+              {procesando ? 'Guardando…' : 'Guardar escala'}
+            </button>
+          }
+        >
+          <div className="escala-editor">
+            {escala.map((nivel) => (
+              <div className="escala-editor__row" key={nivel.valor}>
+                <span className="escala-editor__valor">{nivel.valor}</span>
+                <div className="escala-editor__fields">
+                  <div className="field">
+                    <label htmlFor={`nivel-descripcion-${nivel.valor}`}>Etiqueta corta</label>
+                    <input
+                      id={`nivel-descripcion-${nivel.valor}`}
+                      type="text"
+                      maxLength={150}
+                      value={nivel.descripcion || ''}
+                      onChange={(e) =>
+                        actualizarNivelLocal(nivel.valor, 'descripcion', e.target.value)
+                      }
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`nivel-significado-${nivel.valor}`}>
+                      Significado legible (subtítulo del cuestionario)
+                    </label>
+                    <textarea
+                      id={`nivel-significado-${nivel.valor}`}
+                      rows={3}
+                      maxLength={2000}
+                      value={nivel.significado || ''}
+                      onChange={(e) =>
+                        actualizarNivelLocal(nivel.valor, 'significado', e.target.value)
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
       ) : (
         <Card
           title="Aviso de privacidad vigente"
@@ -293,7 +404,7 @@ export const InstrumentoPage = () => {
                 setAvisoEdit({
                   titulo: aviso?.titulo || '',
                   contenido: aviso?.contenido || '',
-                  version: aviso?.version || '1.0'
+                  version: aviso?.version || '2.0'
                 });
                 setErrorAccion('');
               }}
@@ -335,8 +446,8 @@ export const InstrumentoPage = () => {
         onClose={() => {
           if (!procesando) setRubroEdit(null);
         }}
-        title="Editar rubro"
-        subtitle={rubroEdit ? `Rubro ${rubroEdit.numero}` : ''}
+        title="Editar dimensión"
+        subtitle={rubroEdit ? `Dimensión ${rubroEdit.numero}` : ''}
         footer={
           <>
             <button
@@ -355,7 +466,7 @@ export const InstrumentoPage = () => {
       >
         <form id="form-rubro" className="form" onSubmit={guardarRubro}>
           <div className="field">
-            <label htmlFor="rubro-nombre">Nombre del rubro</label>
+            <label htmlFor="rubro-nombre">Nombre de la dimensión</label>
             <input
               id="rubro-nombre"
               type="text"
@@ -367,15 +478,31 @@ export const InstrumentoPage = () => {
             />
           </div>
           <div className="field">
-            <label htmlFor="rubro-descripcion">Descripción</label>
+            <label htmlFor="rubro-descripcion">Descripción corta</label>
             <textarea
               id="rubro-descripcion"
-              rows={4}
+              rows={3}
               minLength={10}
               maxLength={2000}
               value={rubroEdit?.descripcion || ''}
               onChange={(e) => setRubroEdit((actual) => ({ ...actual, descripcion: e.target.value }))}
             />
+            <span className="field__hint">Se muestra como síntesis en listados y tableros.</span>
+          </div>
+          <div className="field">
+            <label htmlFor="rubro-contexto">Explicación de la dimensión</label>
+            <textarea
+              id="rubro-contexto"
+              rows={7}
+              minLength={20}
+              maxLength={4000}
+              value={rubroEdit?.contexto || ''}
+              onChange={(e) => setRubroEdit((actual) => ({ ...actual, contexto: e.target.value }))}
+              placeholder="Explique qué acredita esta dimensión y qué evidencia institucional comprueba."
+            />
+            <span className="field__hint">
+              Este texto aparece debajo del título de la dimensión en el cuestionario.
+            </span>
           </div>
           <label className="checkbox-field">
             <input
@@ -383,7 +510,7 @@ export const InstrumentoPage = () => {
               checked={Boolean(rubroEdit?.activo)}
               onChange={(e) => setRubroEdit((actual) => ({ ...actual, activo: e.target.checked }))}
             />
-            <span>Rubro activo para nuevos cuestionarios</span>
+            <span>Dimensión activa para nuevos cuestionarios</span>
           </label>
         </form>
       </Modal>

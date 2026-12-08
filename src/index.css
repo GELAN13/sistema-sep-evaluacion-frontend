@@ -1433,6 +1433,29 @@ button {
   letter-spacing: 0.04em;
 }
 
+.login-hero__brief {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 470px;
+  margin: 26px 0;
+  padding: 18px 20px;
+  border-radius: var(--radio);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.login-hero__brief p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.62;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.login-hero__brief strong {
+  color: var(--dorado-claro);
+}
+
 .login-hero__note {
   display: flex;
   align-items: center;
@@ -2525,6 +2548,127 @@ button {
   font-size: 0.72rem;
   color: var(--texto-tenue);
   margin-left: 4px;
+}
+
+/* Escala de madurez con etiqueta y significado legible */
+.scale-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.scale-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-height: 62px;
+  padding: 8px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  color: #475467;
+  text-align: left;
+  line-height: 1.25;
+  transition: all 0.15s;
+}
+
+.scale-option__num {
+  display: inline-grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+  background: var(--guinda-suave);
+  color: var(--guinda);
+  font-weight: 700;
+  font-size: 0.74rem;
+  flex-shrink: 0;
+}
+
+.scale-option__label {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.scale-option:hover {
+  border-color: var(--guinda);
+  background: var(--guinda-suave);
+}
+
+.scale-option--activo {
+  border-color: var(--guinda);
+  background: var(--guinda);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(122, 28, 51, 0.25);
+}
+
+.scale-option--activo .scale-option__num {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+.scale-meaning {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--guinda);
+  border-radius: 6px;
+  background: var(--guinda-suave);
+  color: var(--texto-suave);
+}
+
+.scale-meaning strong {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--guinda);
+}
+
+.scale-meaning p {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.scale-meaning--empty {
+  border-left-color: #cbd5e1;
+  background: #f7f8fa;
+  font-size: 0.73rem;
+  color: var(--texto-tenue);
+}
+
+.dimension-context {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--dorado);
+  border-radius: 6px;
+  background: #fbf8f2;
+  color: var(--texto-suave);
+  font-size: 0.83rem;
+  line-height: 1.58;
+}
+
+.scale-legend li {
+  align-items: flex-start;
+}
+
+.scale-legend__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scale-legend__text strong {
+  font-size: 0.74rem;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.scale-legend__meaning {
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--texto-tenue);
 }
 
 .question--respondida .question__selected-label {
@@ -4554,5 +4698,63 @@ button {
 
   .tab-switcher__btn {
     flex-shrink: 0;
+  }
+}
+
+/* Escala de madurez en pantallas peque?as */
+@media (max-width: 760px) {
+  .scale-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .scale-option {
+    min-height: 54px;
+  }
+}
+
+@media (max-width: 460px) {
+  .scale-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Editor de la escala de madurez */
+.escala-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.escala-editor__row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--linea-suave);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.escala-editor__valor {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--guinda);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.escala-editor__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .escala-editor__row {
+    grid-template-columns: 1fr;
   }
 }

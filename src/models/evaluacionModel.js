@@ -1,10 +1,40 @@
 /** Escala, módulos y utilidades de evaluación. */
 export const ESCALA = [
-  { valor: 1, etiqueta: 'Inexistente o no documentado', corta: 'Inexistente' },
-  { valor: 2, etiqueta: 'Existente parcialmente', corta: 'Parcial' },
-  { valor: 3, etiqueta: 'Diseñado y existe formalmente', corta: 'Diseñado' },
-  { valor: 4, etiqueta: 'Implementado y opera sistemáticamente', corta: 'Implementado' },
-  { valor: 5, etiqueta: 'Evaluado y en mejora continua', corta: 'Mejora continua' }
+  {
+    valor: 1,
+    etiqueta: 'Inexistente o no documentado',
+    corta: 'Inexistente',
+    significado:
+      'La IES no cuenta con normatividad, lineamientos, procesos o prácticas institucionales (formales o informales) relacionadas con el indicador.'
+  },
+  {
+    valor: 2,
+    etiqueta: 'Existe parcialmente',
+    corta: 'Parcial',
+    significado:
+      'La IES cuenta con documentos (normatividad, lineamientos, programas) en proceso de elaboración; o bien, en cuanto al proceso existen iniciativas aisladas o esfuerzos informales.'
+  },
+  {
+    valor: 3,
+    etiqueta: 'Diseñado y existe formalmente',
+    corta: 'Diseñado',
+    significado:
+      'La IES cuenta con normatividad, políticas o programas aprobados de manera oficial (reglamentos, manuales, planes, protocolos), y su aplicación operativa se encuentra en una primera etapa no sistemática; o bien, se encuentra en fase de planeación o pilotaje.'
+  },
+  {
+    valor: 4,
+    etiqueta: 'Implementado y opera sistemáticamente',
+    corta: 'Implementado',
+    significado:
+      'Los procesos se ejecutan de forma regular, coordinada y con asignación de recursos. Existe evidencia operativa (actas, padrones, reportes, bitácoras, registros continuos) que comprueba que el lineamiento o proceso funciona en la cotidianidad de la IES.'
+  },
+  {
+    valor: 5,
+    etiqueta: 'Evaluado y en mejora continua',
+    corta: 'Mejora continua',
+    significado:
+      'Además de operar sistemáticamente, el proceso opera en su totalidad y cuenta con mecanismos de seguimiento. La institución cuenta con evidencia documental de que el proceso se mide con indicadores, es evaluado periódicamente y sus hallazgos generan planes de acción, actualización o mejora continua.'
+  }
 ];
 
 export const MODULOS_META = {
