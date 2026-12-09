@@ -15,6 +15,11 @@ export const ProtectedRoute = ({ children, allowedRoles }) => {
     return <Navigate to="/login" replace state={{ desde: location.pathname }} />;
   }
 
+  // Si la cuenta usa una contraseña temporal, se bloquea el resto del sistema.
+  if (usuario.debe_cambiar_password && location.pathname !== '/cambiar-password') {
+    return <Navigate to="/cambiar-password" replace />;
+  }
+
   if (allowedRoles && !allowedRoles.includes(usuario.rol)) {
     return <Navigate to={rutaInicioDeRol(usuario.rol)} replace />;
   }

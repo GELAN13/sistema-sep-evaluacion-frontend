@@ -29,6 +29,14 @@ axiosClient.interceptors.response.use(
     const codigo = respuesta?.data?.codigo;
     const enLogin = window.location.pathname.startsWith('/login');
 
+    // La cuenta debe cambiar la contraseña temporal antes de usar el sistema.
+    if (respuesta?.status === 403 && codigo === 'CAMBIO_PASSWORD_REQUERIDO') {
+      if (!window.location.pathname.startsWith('/cambiar-password')) {
+        window.location.href = '/cambiar-password';
+      }
+      return Promise.reject(error);
+    }
+
     const sesionInvalida =
       respuesta?.status === 401 ||
       (respuesta?.status === 403 && codigo === 'USUARIO_INACTIVO');

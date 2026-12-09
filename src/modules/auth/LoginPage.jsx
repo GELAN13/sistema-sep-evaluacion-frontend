@@ -28,7 +28,12 @@ export const LoginPage = () => {
   const [cargando, setCargando] = useState(false);
 
   if (usuario) {
-    return <Navigate to={rutaInicioDeRol(usuario.rol)} replace />;
+    return (
+      <Navigate
+        to={usuario.debe_cambiar_password ? '/cambiar-password' : rutaInicioDeRol(usuario.rol)}
+        replace
+      />
+    );
   }
 
   const sesionExpirada = searchParams.get('sesion') === 'expirada';
@@ -49,7 +54,10 @@ export const LoginPage = () => {
         password
       );
       iniciarSesion(token, datosUsuario);
-      navigate(rutaInicioDeRol(datosUsuario.rol), { replace: true });
+      navigate(
+        datosUsuario.debe_cambiar_password ? '/cambiar-password' : rutaInicioDeRol(datosUsuario.rol),
+        { replace: true }
+      );
     } catch (err) {
       setError(mensajeDeError(err, 'No fue posible iniciar sesión.'));
     } finally {
@@ -169,28 +177,34 @@ export const LoginPage = () => {
             </button>
           </form>
 
-          <details className="demo-accounts">
-            <summary>
-              <Icon name="info" size={16} />
-              Credenciales de demostración
-            </summary>
-            <div className="demo-accounts__list">
-              {CUENTAS_PRUEBA.map((cuenta) => (
-                <div className="demo-account" key={cuenta.correo}>
-                  <div>
-                    <strong>{cuenta.etiqueta}</strong>
-                    <code>{cuenta.correo}</code>
+          {import.meta.env.DEV && (
+            <details className="demo-accounts">
+              <summary>
+                <Icon name="info" size={16} />
+                Credenciales de demostración
+              </summary>
+              <div className="demo-accounts__list">
+                {CUENTAS_PRUEBA.map((cuenta) => (
+                  <div className="demo-account" key={cuenta.correo}>
+                    <div>
+                      <strong>{cuenta.etiqueta}</strong>
+                      <code>{cuenta.correo}</code>
+                    </div>
+                    <button type="button" className="btn btn--link" onClick={() => usarCuenta(cuenta)}>
+                      Usar cuenta
+                    </button>
                   </div>
-                  <button type="button" className="btn btn--link" onClick={() => usarCuenta(cuenta)}>
-                    Usar cuenta
-                  </button>
-                </div>
-              ))}
-              <p className="demo-accounts__note">Contraseña para todas las cuentas: 123456</p>
-            </div>
-          </details>
+                ))}
+                <p className="demo-accounts__note">Contraseña para todas las cuentas: 123456</p>
+              </div>
+            </details>
+          )}
 
           <div className="login-panel__footer login-panel__footer--stack">
+            <div>
+              <span>¿Olvidó su contraseña?</span>
+              <Link to="/recuperar-password">Solicitar recuperación de acceso</Link>
+            </div>
             <div>
               <span>¿Es responsable de una institución y aún no tiene acceso?</span>
               <Link to="/registro">Solicitar registro institucional</Link>

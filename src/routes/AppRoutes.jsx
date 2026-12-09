@@ -9,6 +9,9 @@ import { ROLES, rutaInicioDeRol } from '../models/rolesModel';
 import { LoginPage } from '../modules/auth/LoginPage';
 import { RegisterPage } from '../modules/auth/RegisterPage';
 import { ConsultaFolioPage } from '../modules/auth/ConsultaFolioPage';
+import { ForgotPasswordPage } from '../modules/auth/ForgotPasswordPage';
+import { ConsultaRecuperacionPage } from '../modules/auth/ConsultaRecuperacionPage';
+import { CambiarPasswordPage } from '../modules/auth/CambiarPasswordPage';
 
 const DashboardSep = lazy(() =>
   import('../modules/sep/DashboardSep').then((modulo) => ({ default: modulo.DashboardSep }))
@@ -18,6 +21,11 @@ const UsuariosPage = lazy(() =>
 );
 const SolicitudesPage = lazy(() =>
   import('../modules/sep/SolicitudesPage').then((modulo) => ({ default: modulo.SolicitudesPage }))
+);
+const RecuperacionesPage = lazy(() =>
+  import('../modules/sep/RecuperacionesPage').then((modulo) => ({
+    default: modulo.RecuperacionesPage
+  }))
 );
 const PeriodosPage = lazy(() =>
   import('../modules/sep/PeriodosPage').then((modulo) => ({ default: modulo.PeriodosPage }))
@@ -60,6 +68,9 @@ export const AppRoutes = () => (
       <Route path="/login" element={<LoginPage />} />
       <Route path="/registro" element={<RegisterPage />} />
       <Route path="/consulta-solicitud" element={<ConsultaFolioPage />} />
+      <Route path="/recuperar-password" element={<ForgotPasswordPage />} />
+      <Route path="/consulta-recuperacion" element={<ConsultaRecuperacionPage />} />
+      <Route path="/cambiar-password" element={<CambiarPasswordPage />} />
 
       <Route element={<Layout />}>
         <Route
@@ -75,6 +86,14 @@ export const AppRoutes = () => (
           element={
             <ProtectedRoute allowedRoles={[ROLES.PRINCIPAL, ROLES.ADMIN_ACCESOS]}>
               <SolicitudesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sep/recuperaciones"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.PRINCIPAL, ROLES.ADMIN_ACCESOS]}>
+              <RecuperacionesPage />
             </ProtectedRoute>
           }
         />

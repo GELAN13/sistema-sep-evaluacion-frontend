@@ -9,13 +9,15 @@ const enlacesPorRol = {
   [ROLES.PRINCIPAL]: [
     { to: '/sep/dashboard', label: 'Indicadores globales', icon: 'chart' },
     { to: '/sep/accesos', label: 'Solicitudes y accesos', icon: 'mail' },
+    { to: '/sep/recuperaciones', label: 'Recuperaciones', icon: 'lock' },
     { to: '/sep/periodos', label: 'Periodos', icon: 'refresh' },
     { to: '/sep/instrumento', label: 'Instrumento', icon: 'clipboard' },
     { to: '/sep/usuarios', label: 'Usuarios', icon: 'users' },
     { to: '/sep/bitacora', label: 'Bitácora', icon: 'document' }
   ],
   [ROLES.ADMIN_ACCESOS]: [
-    { to: '/sep/accesos', label: 'Solicitudes y accesos', icon: 'mail' }
+    { to: '/sep/accesos', label: 'Solicitudes y accesos', icon: 'mail' },
+    { to: '/sep/recuperaciones', label: 'Recuperaciones', icon: 'lock' }
   ],
   [ROLES.CONSULTA]: [
     { to: '/sep/dashboard', label: 'Indicadores globales', icon: 'chart' }
@@ -74,6 +76,10 @@ export const NavbarGobierno = () => {
                 <small>{ambito}</small>
               </span>
             </div>
+            <Link to="/cambiar-password" className="btn btn--ghost btn--sm logout-btn">
+              <Icon name="lock" size={17} />
+              <span>Contraseña</span>
+            </Link>
             <button type="button" className="btn btn--ghost btn--sm logout-btn" onClick={salir}>
               <Icon name="logout" size={17} />
               <span>Salir</span>

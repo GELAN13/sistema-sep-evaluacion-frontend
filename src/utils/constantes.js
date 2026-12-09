@@ -7,6 +7,12 @@ export const ESTADOS_SOLICITUD = {
   RECHAZADA: { etiqueta: 'Rechazada', variante: 'critico' }
 };
 
+export const ESTADOS_RECUPERACION = {
+  PENDIENTE: { etiqueta: 'En revisión', variante: 'proceso' },
+  APROBADA: { etiqueta: 'Contraseña enviada', variante: 'excelente' },
+  RECHAZADA: { etiqueta: 'Rechazada', variante: 'critico' }
+};
+
 export const ESTADOS_PERIODO = {
   PLANEADO: { etiqueta: 'Planeado', variante: 'neutral' },
   ABIERTO: { etiqueta: 'Abierto', variante: 'excelente' },

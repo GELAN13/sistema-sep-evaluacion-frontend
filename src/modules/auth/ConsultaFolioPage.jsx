@@ -179,6 +179,10 @@ export const ConsultaFolioPage = () => {
               <span>¿Ya tiene credenciales?</span>
               <Link to="/login">Iniciar sesión</Link>
             </div>
+            <div>
+              <span>¿Olvidó su contraseña?</span>
+              <Link to="/recuperar-password">Recuperar acceso</Link>
+            </div>
           </div>
         </div>
       </div>
