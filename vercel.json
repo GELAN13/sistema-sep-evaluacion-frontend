@@ -3,7 +3,20 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/registro", "destination": "/index.html" },
+    { "source": "/consulta-solicitud", "destination": "/index.html" },
+    { "source": "/recuperar-password", "destination": "/index.html" },
+    { "source": "/consulta-recuperacion", "destination": "/index.html" },
+    { "source": "/cambiar-password", "destination": "/index.html" },
+    { "source": "/aviso-legal", "destination": "/index.html" },
+    { "source": "/privacidad", "destination": "/index.html" },
+    { "source": "/cookies", "destination": "/index.html" },
+    { "source": "/sep/:path*", "destination": "/index.html" },
+    { "source": "/subsistema/:path*", "destination": "/index.html" },
+    { "source": "/institucion/:path*", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
@@ -16,7 +29,8 @@
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" }
       ]
     }
   ]

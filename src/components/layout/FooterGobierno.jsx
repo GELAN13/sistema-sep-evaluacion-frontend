@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 /** Pie de página institucional. */
 export const FooterGobierno = () => (
   <footer className="site-footer">
@@ -14,6 +16,9 @@ export const FooterGobierno = () => (
         <span>© {new Date().getFullYear()} Gobierno del Estado de Veracruz</span>
       </div>
       <div className="site-footer__links">
+        <Link to="/aviso-legal">Aviso legal</Link>
+        <Link to="/privacidad">Privacidad</Link>
+        <Link to="/cookies">Cookies</Link>
         <a href="https://www.sev.gob.mx" target="_blank" rel="noreferrer">
           sev.gob.mx
         </a>

@@ -35,12 +35,14 @@ El resultado queda en `dist/`.
 | Variable | Descripción |
 |---|---|
 | `VITE_API_URL` | URL base de la API, con prefijo `/api`. Por defecto `/api` (mismo dominio vía Caddy o proxy de Vite) |
+| `VITE_SITE_URL` | URL HTTPS pública del frontend, sin `/` final; se usa para generar `sitemap.xml` |
 
 En Vercel/Netlify se configura en el panel del proyecto **antes** de compilar, porque Vite la
 inserta en tiempo de build:
 
 ```
 VITE_API_URL=https://api.midominio.gob.mx/api
+VITE_SITE_URL=https://sistema-sep.vercel.app
 ```
 
 ## Vercel (recomendado para el frontend)
@@ -63,7 +65,7 @@ de Caddy.
    reinicie el servicio. Sin ese paso el navegador bloqueará las peticiones por CORS.
 6. Abra el dominio de Vercel y pruebe el login.
 
-`vercel.json` ya resuelve las rutas de React Router (recargar `/login` o `/dashboard` no da 404).
+`vercel.json` ya resuelve las rutas de React Router sin capturar `/api`; si falta `VITE_API_URL`, las solicitudes a la API fallarán claramente en lugar de devolverse como HTML con error 405.
 
 ### Sobre cookies y sesión
 

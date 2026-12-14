@@ -3801,6 +3801,22 @@ button {
   align-items: end;
 }
 
+/* La solicitud contiene dos campos extensos; no debe heredar el diseño en
+   línea de la consulta de folio. */
+.folio-form--stack {
+  grid-template-columns: 1fr;
+  align-items: stretch;
+}
+
+.folio-form--stack .btn {
+  width: min(100%, 352px);
+}
+
+.legal-panel { max-width: 860px; }
+.legal-content { white-space: pre-line; color: var(--texto-suave); line-height: 1.7; }
+.legal-content h2 { color: var(--texto); font-size: 1rem; margin-bottom: 6px; }
+.legal-panel__note { font-size: 0.78rem; color: var(--texto-tenue); border-top: 1px solid var(--linea-suave); padding-top: 16px; }
+
 .folio-result {
   display: flex;
   flex-direction: column;

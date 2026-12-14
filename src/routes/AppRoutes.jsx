@@ -12,6 +12,7 @@ import { ConsultaFolioPage } from '../modules/auth/ConsultaFolioPage';
 import { ForgotPasswordPage } from '../modules/auth/ForgotPasswordPage';
 import { ConsultaRecuperacionPage } from '../modules/auth/ConsultaRecuperacionPage';
 import { CambiarPasswordPage } from '../modules/auth/CambiarPasswordPage';
+import { InformacionLegalPage } from '../modules/publico/InformacionLegalPage';
 
 const DashboardSep = lazy(() =>
   import('../modules/sep/DashboardSep').then((modulo) => ({ default: modulo.DashboardSep }))
@@ -71,6 +72,9 @@ export const AppRoutes = () => (
       <Route path="/recuperar-password" element={<ForgotPasswordPage />} />
       <Route path="/consulta-recuperacion" element={<ConsultaRecuperacionPage />} />
       <Route path="/cambiar-password" element={<CambiarPasswordPage />} />
+      <Route path="/aviso-legal" element={<InformacionLegalPage tipo="legal" />} />
+      <Route path="/privacidad" element={<InformacionLegalPage tipo="privacidad" />} />
+      <Route path="/cookies" element={<InformacionLegalPage tipo="cookies" />} />
 
       <Route element={<Layout />}>
         <Route

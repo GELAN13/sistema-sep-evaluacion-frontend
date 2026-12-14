@@ -124,7 +124,7 @@ export const ForgotPasswordPage = () => {
             </Alert>
           )}
 
-          <form className="form folio-form" onSubmit={handleSubmit} noValidate>
+          <form className="form folio-form folio-form--stack" onSubmit={handleSubmit} noValidate>
             <div className="field">
               <label htmlFor="email-recuperacion">Correo institucional registrado</label>
               <div className="input-icon">

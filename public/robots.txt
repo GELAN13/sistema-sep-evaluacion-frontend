@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /sep/
+Disallow: /subsistema/
+Disallow: /institucion/
+Disallow: /cambiar-password
+Sitemap: /sitemap.xml
