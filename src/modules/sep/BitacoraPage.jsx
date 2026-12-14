@@ -7,6 +7,10 @@ import { mensajeDeError } from '../../api/axiosClient';
 import { formatearEntero, formatearFecha } from '../../utils/format';
 
 const ETIQUETAS_ACCION = {
+  LOGIN_EXITOSO: { etiqueta: 'Inicio de sesión', variante: 'excelente' },
+  LOGIN_FALLIDO: { etiqueta: 'Intento fallido', variante: 'critico' },
+  LOGIN_RECHAZADO: { etiqueta: 'Acceso rechazado', variante: 'critico' },
+  PASSWORD_CAMBIADO: { etiqueta: 'Contraseña cambiada', variante: 'dorado' },
   SOLICITUD_REGISTRADA: { etiqueta: 'Solicitud registrada', variante: 'proceso' },
   SOLICITUD_APROBADA: { etiqueta: 'Solicitud aprobada', variante: 'excelente' },
   SOLICITUD_RECHAZADA: { etiqueta: 'Solicitud rechazada', variante: 'critico' },
@@ -79,6 +83,7 @@ export const BitacoraPage = () => {
         evento.accion.toLowerCase().includes(texto) ||
         (evento.usuario_nombre || '').toLowerCase().includes(texto) ||
         (evento.entidad || '').toLowerCase().includes(texto) ||
+        (evento.ip_origen || '').toLowerCase().includes(texto) ||
         detalleLegible(evento.detalle).toLowerCase().includes(texto);
       return coincideAccion && coincideTexto;
     });
@@ -183,6 +188,7 @@ export const BitacoraPage = () => {
                   <th>Fecha</th>
                   <th>Acción</th>
                   <th>Usuario</th>
+                  <th>Origen</th>
                   <th>Entidad</th>
                   <th>Detalle</th>
                 </tr>
@@ -205,6 +211,15 @@ export const BitacoraPage = () => {
                         </Badge>
                       </td>
                       <td>{evento.usuario_nombre || 'Sistema'}</td>
+                      <td>
+                        <span>{evento.ip_origen || '—'}</span>
+                        {evento.user_agent && (
+                          <small className="table__sub" title={evento.user_agent}>
+                            {evento.user_agent.slice(0, 32)}
+                            {evento.user_agent.length > 32 ? '…' : ''}
+                          </small>
+                        )}
+                      </td>
                       <td>
                         <span>{evento.entidad || '—'}</span>
                         {evento.entidad_id && (

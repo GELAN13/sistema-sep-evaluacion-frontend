@@ -9,14 +9,6 @@ import { rutaInicioDeRol } from '../../models/rolesModel';
 import { authService } from '../../services/authService';
 import { mensajeDeError } from '../../api/axiosClient';
 
-const CUENTAS_PRUEBA = [
-  { correo: 'admin@sev.gob.mx', etiqueta: 'Administrador principal SEV' },
-  { correo: 'accesos@sev.gob.mx', etiqueta: 'Administrador de accesos' },
-  { correo: 'consulta@sev.gob.mx', etiqueta: 'Consulta de indicadores' },
-  { correo: 'rectoria@uv.mx', etiqueta: 'Universidad (UV)' },
-  { correo: 'fca@uv.mx', etiqueta: 'Facultad (FCA)' }
-];
-
 export const LoginPage = () => {
   const { usuario, iniciarSesion } = useAuth();
   const navigate = useNavigate();
@@ -37,12 +29,6 @@ export const LoginPage = () => {
   }
 
   const sesionExpirada = searchParams.get('sesion') === 'expirada';
-
-  const usarCuenta = (cuenta) => {
-    setEmail(cuenta.correo);
-    setPassword('123456');
-    setError('');
-  };
 
   const handleLogin = async (evento) => {
     evento.preventDefault();
@@ -176,29 +162,6 @@ export const LoginPage = () => {
               )}
             </button>
           </form>
-
-          {import.meta.env.DEV && (
-            <details className="demo-accounts">
-              <summary>
-                <Icon name="info" size={16} />
-                Credenciales de demostración
-              </summary>
-              <div className="demo-accounts__list">
-                {CUENTAS_PRUEBA.map((cuenta) => (
-                  <div className="demo-account" key={cuenta.correo}>
-                    <div>
-                      <strong>{cuenta.etiqueta}</strong>
-                      <code>{cuenta.correo}</code>
-                    </div>
-                    <button type="button" className="btn btn--link" onClick={() => usarCuenta(cuenta)}>
-                      Usar cuenta
-                    </button>
-                  </div>
-                ))}
-                <p className="demo-accounts__note">Contraseña para todas las cuentas: 123456</p>
-              </div>
-            </details>
-          )}
 
           <div className="login-panel__footer login-panel__footer--stack">
             <div>

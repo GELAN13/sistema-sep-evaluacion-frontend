@@ -1,63 +1,52 @@
-# Sistema de Evaluación Institucional - Frontend (SEV Veracruz)
+# Sistema de Evaluación Institucional · Frontend (SEV Veracruz)
 
-Aplicación web React + Vite desarrollada para la **Secretaría de Educación de Veracruz (SEV)**. Provee tableros de indicadores, autoevaluación institucional y filtros para instituciones públicas y particulares con RVOE en el Estado de Veracruz.
+Aplicación web en **React 19 + Vite** para el Sistema de Evaluación Diagnóstica de Instituciones
+de Educación Superior de la Secretaría de Educación de Veracruz. Incluye registro institucional,
+consulta de folios, cuestionario de autoevaluación, tableros por rol, reportes XLSX y
+administración de usuarios, periodos, instrumento y bitácora.
 
----
-
-## Requisitos
-
-- **Node.js** 20 o superior
-- Backend corriendo en el puerto 4000, con PostgreSQL y MinIO activos
+> Despliegue en producción: **[../sistema-sep-produccion/README-DESPLIEGUE.md](../sistema-sep-produccion/README-DESPLIEGUE.md)**.
 
 ---
 
-## Puesta en marcha rápida
+## Desarrollo
 
-### 1. Clonar el repositorio
-```bash
-git clone https://github.com/GELAN13/sistema-sep-evaluacion-frontend.git
-cd sistema-sep-evaluacion-frontend
+Requisitos: Node.js 20+, backend en <http://localhost:4000>.
+
+```powershell
+npm.cmd install
+copy .env.example .env      # opcional: VITE_API_URL=/api
+npm.cmd run dev
 ```
 
-### 2. Instalar dependencias
-```bash
-npm install
+Vite sirve en <http://localhost:5173> y redirige `/api` al backend (`vite.config.js`).
+
+## Compilación
+
+```powershell
+npm.cmd run build
+npm.cmd run preview
 ```
 
-### 3. Configurar entorno (opcional)
-En desarrollo, Vite redirige `/api` al backend en `http://localhost:4000` (ver `vite.config.js`).
-Si requieres otra URL, crea un archivo `.env`:
-```ini
-VITE_API_URL=/api
+El resultado queda en `dist/`.
+
+## Variables
+
+| Variable | Descripción |
+|---|---|
+| `VITE_API_URL` | URL base de la API, con prefijo `/api`. Por defecto `/api` (mismo dominio vía Caddy o proxy de Vite) |
+
+En Vercel/Netlify se configura en el panel del proyecto **antes** de compilar, porque Vite la
+inserta en tiempo de build:
+
+```
+VITE_API_URL=https://api.midominio.gob.mx/api
 ```
 
-### 4. Iniciar servidor de desarrollo
-```bash
-npm run dev
-```
-La aplicación abrirá en [http://localhost:5173](http://localhost:5173).
+## Rutas de SPA
 
-### 5. Compilar para producción
-```bash
-npm run build
-```
-Genera la carpeta optimizada `dist/`.
+- Docker/Nginx: `nginx.conf` redirige cualquier ruta a `index.html`.
+- Vercel: `vercel.json`.
+- Netlify: `netlify.toml` y `public/_redirects`.
 
----
-
-## Características Principales
-
-- **Identidad oficial SEV Veracruz**:
-  - Logotipo oficial de la Secretaría de Educación de Veracruz.
-  - Colores institucionales (Guinda, Oro, Neutros).
-- **Filtros avanzados para la SEV**:
-  - **1. Instituciones Públicas**: Estatales y Federales.
-  - **2. Universidades Privadas con RVOE**: Estatal (SEV) y Federal (SEP).
-  - Regiones de Veracruz (*Capital, Sotavento, Las Montañas, etc.*) y municipios.
-  - **Buscador reactivo en tiempo real** para filtrar instantáneamente sobre la tabla de instituciones.
-- **Módulo de Registro Institucional (`/registro`)**:
-  - Diseño split con panel institucional.
-  - **Buscador interactivo** para localizar universidades y facultades fácilmente sin depender de listas estáticas extensas.
-- **Captura y evaluación de los 6 ejes estratégicos**:
-  - Gobernanza, Inversión, Deuda, Inclusión, Evaluación e Infraestructura.
-  - Gráficas de radar y barras con promedios estatales.
+Sin estos archivos, recargar `/login` o `/dashboard` devuelve 404.
