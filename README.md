@@ -43,6 +43,39 @@ inserta en tiempo de build:
 VITE_API_URL=https://api.midominio.gob.mx/api
 ```
 
+## Vercel (recomendado para el frontend)
+
+El frontend es estático: Vercel lo compila y sirve por HTTPS con certificado válido, por lo que
+**desaparece la advertencia de “sitio no seguro”** que aparece en local con el certificado interno
+de Caddy.
+
+1. Importe el repositorio `sistema-sep-evaluacion-frontend` en Vercel.
+2. Framework: **Vite**. Build: `npm run build`. Output: `dist`.
+3. En **Settings → Environment Variables → Production**, defina:
+
+   ```text
+   VITE_API_URL=https://SU-API.up.railway.app/api
+   ```
+
+   Debe incluir `https://` y terminar en `/api`. Vite la inserta en tiempo de compilación.
+4. Deploy. Copie el dominio final, por ejemplo `https://sistema-sep.vercel.app`.
+5. En el backend (Railway) actualice `APP_URL` y `CORS_ORIGIN` con ese dominio exacto y
+   reinicie el servicio. Sin ese paso el navegador bloqueará las peticiones por CORS.
+6. Abra el dominio de Vercel y pruebe el login.
+
+`vercel.json` ya resuelve las rutas de React Router (recargar `/login` o `/dashboard` no da 404).
+
+### Sobre cookies y sesión
+
+El sistema **no usa cookies**: la sesión viaja en la cabecera `Authorization: Bearer`. Esto es
+intencional y es lo correcto cuando el frontend (`vercel.app`) y la API (`railway.app`) están en
+dominios distintos, porque los navegadores bloquean cada vez más las cookies de terceros. No hay
+que activar `withCredentials` ni cookies `SameSite=None`. La seguridad la da HTTPS + JWT firmado
++ CORS restringido al dominio de Vercel.
+
+Si en el futuro el frontend y la API comparten el mismo dominio (servidor de la SEV con Caddy),
+se podría migrar a cookies httpOnly; en Vercel + API separada no se recomienda.
+
 ## Rutas de SPA
 
 - Docker/Nginx: `nginx.conf` redirige cualquier ruta a `index.html`.
