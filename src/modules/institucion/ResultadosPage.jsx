@@ -64,6 +64,10 @@ export const ResultadosPage = () => {
 
   const resultados = datos?.resultados || [];
   const externa = datos?.evaluacion_externa;
+  const externaReactivos = useMemo(
+    () => (datos?.respuestas || []).filter((respuesta) => Number(respuesta.rubro_numero) === 8),
+    [datos]
+  );
 
   const promedioGeneral = useMemo(() => {
     if (!resultados.length) return null;
@@ -216,8 +220,8 @@ export const ResultadosPage = () => {
             />
             <KpiCard
               label="Evaluación externa"
-              value={externa ? 'Registrada' : 'Pendiente'}
-              hint={externa?.acreditaciones ? 'Con acreditaciones vigentes' : 'Sin acreditaciones declaradas'}
+              value={externaReactivos.length || externa ? 'Registrada' : 'Pendiente'}
+              hint={`${externaReactivos.length} reactivo(s) complementarios`}
               icon="external"
               tone="verde"
               meta="Apartado 8"
@@ -364,11 +368,22 @@ export const ResultadosPage = () => {
 
           <div className="grid-2">
             <Card
-              title="Evaluación externa (apartado 8)"
-              subtitle="Participación en evaluaciones externas y acreditaciones declaradas."
+              title="Historial de evaluación externa"
+              subtitle="Datos complementarios capturados en el apartado 8; no forman parte del promedio de madurez."
               icon="external"
             >
-              {externa ? (
+              {externaReactivos.length ? (
+                <dl className="info-list">
+                  {externaReactivos.map((respuesta) => (
+                    <div key={respuesta.pregunta_id}>
+                      <dt>
+                        {respuesta.pregunta_numero}. {respuesta.texto}
+                      </dt>
+                      <dd>{respuesta.valor_texto || respuesta.valor || '—'}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : externa ? (
                 <dl className="info-list">
                   <div>
                     <dt>Participación previa</dt>

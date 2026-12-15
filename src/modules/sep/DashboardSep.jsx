@@ -26,6 +26,150 @@ const FILTROS_INICIALES = {
   institucion_id: ''
 };
 
+/** Visualizador de los reactivos complementarios de evaluación externa. */
+const EvaluacionExternaPanel = ({ evaluacionExterna }) => {
+  const [vista, setVista] = useState('global');
+  const [regionActiva, setRegionActiva] = useState('');
+
+  const global = evaluacionExterna?.global || [];
+  const regiones = evaluacionExterna?.porRegion || [];
+  const instituciones = evaluacionExterna?.porInstitucion || [];
+  const region = regiones.find((fila) => fila.region === regionActiva) || regiones[0];
+  const preguntas = vista === 'region' ? region?.preguntas || [] : global;
+
+  const VISTAS = [
+    { valor: 'global', etiqueta: 'Global' },
+    { valor: 'region', etiqueta: 'Por región' },
+    { valor: 'institucion', etiqueta: 'Por institución' }
+  ];
+
+  return (
+    <Card
+      title="Historial de evaluación externa (datos complementarios)"
+      subtitle="Participación en el SEAES, evaluaciones de otros organismos y comentarios. No forma parte del promedio de madurez."
+      icon="external"
+      actions={
+        <div className="tab-switcher tab-switcher--sm" role="tablist">
+          {VISTAS.map((opcion) => (
+            <button
+              key={opcion.valor}
+              type="button"
+              role="tab"
+              aria-selected={vista === opcion.valor}
+              className={`tab-switcher__btn ${vista === opcion.valor ? 'tab-switcher__btn--active' : ''}`}
+              onClick={() => setVista(opcion.valor)}
+            >
+              {opcion.etiqueta}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      {!global.length && !instituciones.length ? (
+        <EmptyState icon="external" title="Sin información externa">
+          Los cuestionarios cerrados aparecerán aquí cuando capturen el apartado complementario.
+        </EmptyState>
+      ) : vista === 'institucion' ? (
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Institución</th>
+                <th>Región</th>
+                {global.map((pregunta) => (
+                  <th key={pregunta.pregunta_id} title={pregunta.texto}>
+                    {pregunta.numero}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {instituciones.map((institucion) => (
+                <tr key={institucion.institucion_id}>
+                  <td>{institucion.institucion_nombre}</td>
+                  <td>{institucion.region}</td>
+                  {global.map((pregunta) => {
+                    const respuesta = institucion.respuestas.find(
+                      (item) => item.numero === pregunta.numero
+                    );
+                    return (
+                      <td key={pregunta.pregunta_id} className="data-table__truncate">
+                        {respuesta?.valor || '—'}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <>
+          {vista === 'region' && regiones.length > 0 && (
+            <div className="filters filters--compact">
+              <div className="field">
+                <label htmlFor="externa-region">Región</label>
+                <select
+                  id="externa-region"
+                  value={region?.region || ''}
+                  onChange={(evento) => setRegionActiva(evento.target.value)}
+                >
+                  {regiones.map((fila) => (
+                    <option key={fila.region} value={fila.region}>
+                      {fila.region}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+          {preguntas.length ? (
+            <div className="externa-viz">
+              {preguntas.map((pregunta) => {
+                const maximo = Math.max(...pregunta.respuestas.map((item) => item.total), 1);
+                return (
+                  <section className="externa-viz__group" key={pregunta.pregunta_id}>
+                    <h4>
+                      <span className="externa-viz__num">{pregunta.numero}</span>
+                      {pregunta.texto}
+                    </h4>
+                    {pregunta.tipo_respuesta === 'texto' ? (
+                      <ul className="externa-viz__text">
+                        {pregunta.respuestas.slice(0, 8).map((item, indice) => (
+                          <li key={`${pregunta.pregunta_id}-${indice}`}>
+                            <span>{item.valor}</span>
+                            {item.total > 1 && <em>{item.total} instituciones</em>}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="externa-viz__bars">
+                        {pregunta.respuestas.map((item) => (
+                          <div className="externa-viz__row" key={`${pregunta.pregunta_id}-${item.valor}`}>
+                            <span className="externa-viz__label">{item.valor}</span>
+                            <span className="externa-viz__track">
+                              <span style={{ width: `${(item.total / maximo) * 100}%` }} />
+                            </span>
+                            <strong>{item.total}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState icon="external" title="Sin datos para esta región">
+              Seleccione otra región o consulte la vista global.
+            </EmptyState>
+          )}
+        </>
+      )}
+    </Card>
+  );
+};
+
 export const DashboardSep = () => {
   const [catalogos, setCatalogos] = useState({
     subsistemas: [],
@@ -525,6 +669,10 @@ export const DashboardSep = () => {
             )}
           </Card>
         </div>
+      )}
+
+      {datos && (
+        <EvaluacionExternaPanel evaluacionExterna={datos.evaluacionExterna} />
       )}
 
       {/* Tabla de instituciones con buscador interactivo en tiempo real */}

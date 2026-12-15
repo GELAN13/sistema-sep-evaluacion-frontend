@@ -8,6 +8,24 @@ import { mensajeDeError } from '../../api/axiosClient';
 import { metaModulo } from '../../models/evaluacionModel';
 import { formatearFecha } from '../../utils/format';
 
+const TIPOS_RESPUESTA = [
+  { valor: 'escala', etiqueta: 'Escala de madurez (1 a 5)' },
+  { valor: 'opcion', etiqueta: 'Opción múltiple' },
+  { valor: 'anio', etiqueta: 'Año' },
+  { valor: 'texto', etiqueta: 'Texto libre' }
+];
+
+const etiquetaTipo = (tipo) =>
+  TIPOS_RESPUESTA.find((opcion) => opcion.valor === tipo)?.etiqueta || 'Escala';
+
+const PREGUNTA_NUEVA = {
+  texto: '',
+  tipo_respuesta: 'escala',
+  opcionesTexto: '',
+  obligatoria: true,
+  ayuda: ''
+};
+
 export const InstrumentoPage = () => {
   const [vista, setVista] = useState('rubros');
   const [rubros, setRubros] = useState([]);
@@ -80,8 +98,16 @@ export const InstrumentoPage = () => {
     setProcesando(true);
     setErrorAccion('');
     try {
+      const opciones = String(preguntaEdit.opcionesTexto || '')
+        .split(/\r?\n/)
+        .map((opcion) => opcion.trim())
+        .filter(Boolean);
       const resultado = await periodosService.actualizarPregunta(preguntaEdit.id, {
         texto: preguntaEdit.texto,
+        tipo_respuesta: preguntaEdit.tipo_respuesta,
+        opciones: ['opcion', 'anio'].includes(preguntaEdit.tipo_respuesta) ? opciones : [],
+        obligatoria: Boolean(preguntaEdit.obligatoria),
+        ayuda: preguntaEdit.ayuda || '',
         activo: preguntaEdit.activo
       });
       setMensaje(resultado.mensaje);
@@ -99,7 +125,17 @@ export const InstrumentoPage = () => {
     setProcesando(true);
     setErrorAccion('');
     try {
-      const resultado = await periodosService.agregarPregunta(nuevaPregunta.rubroId, nuevaPregunta.texto);
+      const opciones = String(nuevaPregunta.opcionesTexto || '')
+        .split(/\r?\n/)
+        .map((opcion) => opcion.trim())
+        .filter(Boolean);
+      const resultado = await periodosService.agregarPregunta(nuevaPregunta.rubroId, {
+        texto: nuevaPregunta.texto,
+        tipo_respuesta: nuevaPregunta.tipo_respuesta,
+        opciones: ['opcion', 'anio'].includes(nuevaPregunta.tipo_respuesta) ? opciones : [],
+        obligatoria: Boolean(nuevaPregunta.obligatoria),
+        ayuda: nuevaPregunta.ayuda || ''
+      });
       setMensaje(resultado.mensaje);
       setNuevaPregunta(null);
       cargar();
@@ -185,14 +221,15 @@ export const InstrumentoPage = () => {
           <span className="eyebrow">Gobierno del instrumento · SEV</span>
           <h1>Instrumento de evaluación</h1>
           <p>
-            Administre las siete dimensiones estratégicas, sus reactivos, la escala de madurez y el
-            aviso de privacidad vigente. Los cambios afectan los cuestionarios que se abran a partir
-            de este momento.
+            Administre las siete dimensiones estratégicas, el apartado complementario de evaluación
+            externa, sus reactivos, la escala de madurez y el aviso de privacidad vigente. Los cambios
+            afectan los cuestionarios que se abran a partir de este momento.
           </p>
         </div>
         <div className="page-header__meta">
           <Badge variant="guinda" dot>
-            {rubros.length} dimensiones · {totalActivas} reactivos activos
+            {rubros.filter((rubro) => !rubro.es_complementario).length} dimensiones · {totalActivas}{' '}
+            reactivos activos
           </Badge>
           <span>Versión del instrumento 1.0</span>
         </div>
@@ -295,7 +332,7 @@ export const InstrumentoPage = () => {
                       type="button"
                       className="btn btn--secondary btn--sm"
                       onClick={() => {
-                        setNuevaPregunta({ rubroId: rubro.id, texto: '' });
+                        setNuevaPregunta({ rubroId: rubro.id, ...PREGUNTA_NUEVA });
                         setErrorAccion('');
                       }}
                     >
@@ -317,6 +354,8 @@ export const InstrumentoPage = () => {
                       <span className="reactivos-list__num">{pregunta.numero}</span>
                       <p>{pregunta.texto}</p>
                       <div className="reactivos-list__actions">
+                        <Badge variant="neutral">{etiquetaTipo(pregunta.tipo_respuesta)}</Badge>
+                        {!pregunta.obligatoria && <Badge variant="neutral">Opcional</Badge>}
                         <Badge variant={pregunta.activo ? 'proceso' : 'neutral'}>
                           {pregunta.activo ? 'Activo' : 'Inactivo'}
                         </Badge>
@@ -324,7 +363,10 @@ export const InstrumentoPage = () => {
                           type="button"
                           className="btn btn--ghost btn--sm"
                           onClick={() => {
-                            setPreguntaEdit({ ...pregunta });
+                            setPreguntaEdit({
+                              ...pregunta,
+                              opcionesTexto: (pregunta.opciones || []).join('\n')
+                            });
                             setErrorAccion('');
                           }}
                         >
@@ -553,6 +595,63 @@ export const InstrumentoPage = () => {
               onChange={(e) => setPreguntaEdit((actual) => ({ ...actual, texto: e.target.value }))}
             />
           </div>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="pregunta-tipo">Tipo de respuesta</label>
+              <select
+                id="pregunta-tipo"
+                value={preguntaEdit?.tipo_respuesta || 'escala'}
+                onChange={(e) =>
+                  setPreguntaEdit((actual) => ({ ...actual, tipo_respuesta: e.target.value }))
+                }
+              >
+                {TIPOS_RESPUESTA.map((tipo) => (
+                  <option key={tipo.valor} value={tipo.valor}>
+                    {tipo.etiqueta}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="pregunta-ayuda">Texto de ayuda (opcional)</label>
+              <input
+                id="pregunta-ayuda"
+                type="text"
+                maxLength={255}
+                value={preguntaEdit?.ayuda || ''}
+                onChange={(e) => setPreguntaEdit((actual) => ({ ...actual, ayuda: e.target.value }))}
+                placeholder="Instrucción breve para responder."
+              />
+            </div>
+          </div>
+          {['opcion', 'anio'].includes(preguntaEdit?.tipo_respuesta) && (
+            <div className="field">
+              <label htmlFor="pregunta-opciones">Opciones de respuesta (una por línea)</label>
+              <textarea
+                id="pregunta-opciones"
+                rows={5}
+                value={preguntaEdit?.opcionesTexto || ''}
+                onChange={(e) =>
+                  setPreguntaEdit((actual) => ({ ...actual, opcionesTexto: e.target.value }))
+                }
+                placeholder={'Sí\nNo\nEn proceso'}
+              />
+              <span className="field__hint">
+                Para el tipo “Año” puede capturar los años disponibles o dejarlo vacío para captura
+                libre.
+              </span>
+            </div>
+          )}
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={Boolean(preguntaEdit?.obligatoria)}
+              onChange={(e) =>
+                setPreguntaEdit((actual) => ({ ...actual, obligatoria: e.target.checked }))
+              }
+            />
+            <span>Reactivo obligatorio para cerrar la evaluación</span>
+          </label>
           <label className="checkbox-field">
             <input
               type="checkbox"
@@ -608,6 +707,59 @@ export const InstrumentoPage = () => {
               El reactivo se añadirá con el siguiente número consecutivo del rubro.
             </span>
           </div>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="nueva-pregunta-tipo">Tipo de respuesta</label>
+              <select
+                id="nueva-pregunta-tipo"
+                value={nuevaPregunta?.tipo_respuesta || 'escala'}
+                onChange={(e) =>
+                  setNuevaPregunta((actual) => ({ ...actual, tipo_respuesta: e.target.value }))
+                }
+              >
+                {TIPOS_RESPUESTA.map((tipo) => (
+                  <option key={tipo.valor} value={tipo.valor}>
+                    {tipo.etiqueta}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="nueva-pregunta-ayuda">Texto de ayuda (opcional)</label>
+              <input
+                id="nueva-pregunta-ayuda"
+                type="text"
+                maxLength={255}
+                value={nuevaPregunta?.ayuda || ''}
+                onChange={(e) => setNuevaPregunta((actual) => ({ ...actual, ayuda: e.target.value }))}
+                placeholder="Instrucción breve para responder."
+              />
+            </div>
+          </div>
+          {['opcion', 'anio'].includes(nuevaPregunta?.tipo_respuesta) && (
+            <div className="field">
+              <label htmlFor="nueva-pregunta-opciones">Opciones de respuesta (una por línea)</label>
+              <textarea
+                id="nueva-pregunta-opciones"
+                rows={5}
+                value={nuevaPregunta?.opcionesTexto || ''}
+                onChange={(e) =>
+                  setNuevaPregunta((actual) => ({ ...actual, opcionesTexto: e.target.value }))
+                }
+                placeholder={'Sí\nNo\nEn proceso'}
+              />
+            </div>
+          )}
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={Boolean(nuevaPregunta?.obligatoria)}
+              onChange={(e) =>
+                setNuevaPregunta((actual) => ({ ...actual, obligatoria: e.target.checked }))
+              }
+            />
+            <span>Reactivo obligatorio para cerrar la evaluación</span>
+          </label>
         </form>
       </Modal>
 

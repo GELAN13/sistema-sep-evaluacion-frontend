@@ -48,8 +48,8 @@ export const periodosService = {
     return data;
   },
   /** Agrega una pregunta a un rubro. */
-  agregarPregunta: async (rubroId, texto) => {
-    const { data } = await axiosClient.post(`/admin/rubros/${rubroId}/preguntas`, { texto });
+  agregarPregunta: async (rubroId, datos) => {
+    const { data } = await axiosClient.post(`/admin/rubros/${rubroId}/preguntas`, datos);
     return data;
   },
   /** Actualiza una pregunta. */

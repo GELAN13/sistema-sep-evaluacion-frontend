@@ -2447,6 +2447,92 @@ button {
   flex-shrink: 0;
 }
 
+.question__required {
+  color: var(--guinda);
+  font-weight: 700;
+}
+
+.question__help {
+  margin: 6px 0 0 35px;
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+  line-height: 1.45;
+}
+
+.question__field {
+  margin: 11px 0 0 35px;
+}
+
+.question__field select,
+.question__field input,
+.question__field textarea {
+  width: 100%;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.88rem;
+  color: #344054;
+  background: #fff;
+}
+
+.question__field textarea {
+  resize: vertical;
+  min-height: 84px;
+}
+
+.option-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 11px 0 0 35px;
+}
+
+.option-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 999px;
+  background: #fff;
+  color: #475467;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.option-card__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid #98a2b3;
+  flex-shrink: 0;
+}
+
+.option-card:hover:not(:disabled) {
+  border-color: var(--guinda);
+  color: var(--guinda);
+}
+
+.option-card--activo {
+  border-color: var(--guinda);
+  background: var(--guinda-suave);
+  color: var(--guinda);
+}
+
+.option-card--activo .option-card__dot {
+  border-color: var(--guinda);
+  background: var(--guinda);
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.option-card:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 .question__scale {
   display: flex;
   align-items: center;
@@ -3768,12 +3854,14 @@ button {
 .folio-shell {
   display: flex;
   justify-content: center;
-  padding: 40px 20px;
+  align-items: flex-start;
+  padding: 0;
 }
 
 .folio-panel {
   width: 100%;
-  max-width: 820px;
+  max-width: 780px;
+  margin: 0 auto;
   background: #fff;
   border: 1px solid var(--linea);
   border-top: 5px solid var(--guinda);
@@ -3798,7 +3886,13 @@ button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 14px;
-  align-items: end;
+  align-items: start;
+}
+
+/* El botón se alinea con el campo, no con el pie del bloque de ayuda. */
+.folio-form > .btn {
+  margin-top: 24px;
+  white-space: nowrap;
 }
 
 /* La solicitud contiene dos campos extensos; no debe heredar el diseño en
@@ -4596,6 +4690,11 @@ button {
     grid-template-columns: 1fr;
   }
 
+  .folio-form > .btn {
+    margin-top: 0;
+    width: 100%;
+  }
+
   .folio-result__head {
     flex-direction: column;
   }
@@ -4708,5 +4807,172 @@ button {
 @media (max-width: 640px) {
   .escala-editor__row {
     grid-template-columns: 1fr;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Evaluación externa configurable y agradecimiento
+   -------------------------------------------------------------------------- */
+.tab-switcher--sm {
+  margin-bottom: 0;
+  gap: 6px;
+}
+
+.tab-switcher--sm .tab-switcher__btn {
+  padding: 7px 12px;
+  font-size: 0.76rem;
+}
+
+.externa-viz {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px 26px;
+}
+
+.externa-viz__group h4 {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 10px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: #344054;
+}
+
+.externa-viz__num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--guinda-suave);
+  color: var(--guinda);
+  font-size: 0.68rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.externa-viz__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.externa-viz__row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.1fr) minmax(0, 2fr) 34px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+}
+
+.externa-viz__label {
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.externa-viz__track {
+  height: 9px;
+  border-radius: 99px;
+  background: #eef1f5;
+  overflow: hidden;
+}
+
+.externa-viz__track > span {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--guinda), var(--dorado));
+}
+
+.externa-viz__row strong {
+  text-align: right;
+  color: var(--guinda);
+}
+
+.externa-viz__text {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.externa-viz__text li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--linea-suave);
+  border-radius: 8px;
+  background: #fbfaf8;
+  font-size: 0.8rem;
+  color: #475467;
+  overflow-wrap: anywhere;
+}
+
+.externa-viz__text em {
+  color: var(--texto-tenue);
+  font-style: normal;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.data-table__truncate {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gracias-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.gracias-modal__icon {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--verde-suave);
+  color: var(--verde);
+}
+
+.gracias-modal p {
+  margin: 0;
+  color: var(--texto-suave);
+  line-height: 1.6;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .question__help,
+  .question__field,
+  .option-grid {
+    margin-left: 0;
+  }
+
+  .option-grid {
+    flex-direction: column;
+  }
+
+  .option-card {
+    width: 100%;
+    border-radius: 10px;
+  }
+
+  .externa-viz {
+    grid-template-columns: 1fr;
+  }
+
+  .externa-viz__row {
+    grid-template-columns: minmax(70px, 1fr) minmax(0, 1.4fr) 30px;
   }
 }

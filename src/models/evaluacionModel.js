@@ -44,7 +44,8 @@ export const MODULOS_META = {
   4: { icono: 'users', color: '#0F766E', clave: 'vinculacion' },
   5: { icono: 'user', color: '#1D4ED8', clave: 'inclusion' },
   6: { icono: 'chart', color: '#9A3412', clave: 'evaluacion' },
-  7: { icono: 'external', color: '#6D28D9', clave: 'innovacion' }
+  7: { icono: 'external', color: '#6D28D9', clave: 'innovacion' },
+  8: { icono: 'external', color: '#0F766E', clave: 'externa' }
 };
 
 export const NOMBRES_MODULO = {
@@ -54,7 +55,8 @@ export const NOMBRES_MODULO = {
   4: 'Vinculación',
   5: 'Inclusión y equidad',
   6: 'Evaluación y mejora',
-  7: 'Innovación'
+  7: 'Innovación',
+  8: 'Evaluación externa'
 };
 
 export const nombreCortoModulo = (id, alterno = '') => NOMBRES_MODULO[id] || alterno;

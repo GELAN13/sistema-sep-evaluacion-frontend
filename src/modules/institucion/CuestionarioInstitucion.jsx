@@ -19,14 +19,16 @@ import { mensajeDeError } from '../../api/axiosClient';
 import { formatearFecha, formatearPromedio } from '../../utils/format';
 import { ESTADOS_CUESTIONARIO } from '../../utils/constantes';
 
-const EXTERNA_INDEX = 7;
+/** Indica si una respuesta escalar es válida (1 a 5). */
+const valorEscalaValido = (valor) => {
+  const numero = Number(valor);
+  return Number.isInteger(numero) && numero >= 1 && numero <= 5;
+};
 
-const EXTERNA_INICIAL = {
-  participacion_previa: false,
-  anio_participacion: '',
-  acreditaciones: false,
-  especificacion_acreditacion: '',
-  comentarios: ''
+/** Indica si un reactivo ya tiene una respuesta capturada. */
+const tieneRespuesta = (pregunta, valor) => {
+  if (pregunta.tipo_respuesta === 'escala') return valorEscalaValido(valor);
+  return String(valor ?? '').trim() !== '';
 };
 
 export const CuestionarioInstitucion = () => {
@@ -36,8 +38,6 @@ export const CuestionarioInstitucion = () => {
   const [moduloActivo, setModuloActivo] = useState(0);
   const [respuestas, setRespuestas] = useState({});
   const [respuestasGuardadas, setRespuestasGuardadas] = useState({});
-  const [externa, setExterna] = useState(EXTERNA_INICIAL);
-  const [externaGuardada, setExternaGuardada] = useState(false);
   const [aceptaAviso, setAceptaAviso] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -45,6 +45,7 @@ export const CuestionarioInstitucion = () => {
   const [errorGuardado, setErrorGuardado] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [modalCierre, setModalCierre] = useState(false);
+  const [modalGracias, setModalGracias] = useState(false);
   const [modalReapertura, setModalReapertura] = useState(false);
   const [motivoReapertura, setMotivoReapertura] = useState('');
   const [procesando, setProcesando] = useState(false);
@@ -58,7 +59,13 @@ export const CuestionarioInstitucion = () => {
       const valores = {};
       data.rubros.forEach((rubro) => {
         rubro.preguntas.forEach((pregunta) => {
-          if (pregunta.valor) valores[pregunta.id] = Number(pregunta.valor);
+          if (pregunta.tipo_respuesta === 'escala') {
+            if (pregunta.valor !== null && pregunta.valor !== undefined) {
+              valores[pregunta.id] = Number(pregunta.valor);
+            }
+          } else if (pregunta.valor_texto) {
+            valores[pregunta.id] = String(pregunta.valor_texto);
+          }
         });
       });
       setDatos(data);
@@ -66,20 +73,7 @@ export const CuestionarioInstitucion = () => {
       setRespuestas(valores);
       setRespuestasGuardadas({ ...valores });
       setAceptaAviso(false);
-      const externaData = data.evaluacion_externa;
-      setExterna(
-        externaData
-          ? {
-              participacion_previa: Boolean(externaData.participacion_previa),
-              anio_participacion: externaData.anio_participacion || '',
-              acreditaciones: Boolean(externaData.acreditaciones),
-              especificacion_acreditacion: externaData.especificacion_acreditacion || '',
-              comentarios: externaData.comentarios || ''
-            }
-          : EXTERNA_INICIAL
-      );
-      setExternaGuardada(Boolean(externaData));
-      if (moduloActivo > data.rubros.length) setModuloActivo(0);
+      if (moduloActivo > data.rubros.length - 1) setModuloActivo(0);
     } catch (err) {
       setErrorCarga(mensajeDeError(err, 'No fue posible cargar el cuestionario.'));
     } finally {
@@ -98,13 +92,12 @@ export const CuestionarioInstitucion = () => {
     return () => clearTimeout(temporizador);
   }, [mensaje]);
 
-  const hayCambios = useMemo(
-    () =>
-      Object.keys(respuestas).some(
-        (id) => Number(respuestas[id]) !== Number(respuestasGuardadas[id])
-      ),
-    [respuestas, respuestasGuardadas]
-  );
+  const hayCambios = useMemo(() => {
+    const ids = new Set([...Object.keys(respuestas), ...Object.keys(respuestasGuardadas)]);
+    return [...ids].some(
+      (id) => String(respuestas[id] ?? '') !== String(respuestasGuardadas[id] ?? '')
+    );
+  }, [respuestas, respuestasGuardadas]);
 
   useEffect(() => {
     if (!hayCambios) return undefined;
@@ -117,16 +110,22 @@ export const CuestionarioInstitucion = () => {
   }, [hayCambios]);
 
   const rubros = datos?.rubros || [];
-  const total = datos?.progreso?.total || 35;
-  const respondidas = Object.keys(respuestas).filter(
-    (id) => Number(respuestas[id]) >= 1 && Number(respuestas[id]) <= 5
+  const total = datos?.progreso?.total || 0;
+  const preguntasTodas = useMemo(() => rubros.flatMap((rubro) => rubro.preguntas), [rubros]);
+  const respondidas = preguntasTodas.filter((pregunta) =>
+    tieneRespuesta(pregunta, respuestas[pregunta.id])
   ).length;
+  const obligatorias = preguntasTodas.filter((pregunta) => pregunta.obligatoria);
+  const faltantesObligatorias = obligatorias.filter(
+    (pregunta) => !tieneRespuesta(pregunta, respuestas[pregunta.id])
+  );
+  const completa = faltantesObligatorias.length === 0;
 
   const respondidasPorRubro = useMemo(() => {
     const mapa = {};
     rubros.forEach((rubro) => {
       mapa[rubro.id] = rubro.preguntas.filter((pregunta) =>
-        Object.prototype.hasOwnProperty.call(respuestas, pregunta.id)
+        tieneRespuesta(pregunta, respuestas[pregunta.id])
       ).length;
     });
     return mapa;
@@ -139,16 +138,22 @@ export const CuestionarioInstitucion = () => {
   };
 
   const guardarTodo = async (silencioso = false) => {
-    const payload = Object.entries(respuestas)
-      .filter(([, valor]) => Number(valor) >= 1 && Number(valor) <= 5)
-      .map(([pregunta_id, valor]) => ({
-        pregunta_id: Number(pregunta_id),
-        valor: Number(valor)
-      }));
+    const payload = preguntasTodas
+      .map((pregunta) => {
+        const valor = respuestas[pregunta.id];
+        if (pregunta.tipo_respuesta === 'escala') {
+          if (!valorEscalaValido(valor)) return null;
+          return { pregunta_id: Number(pregunta.id), valor: Number(valor) };
+        }
+        const texto = String(valor ?? '').trim();
+        if (!texto) return null;
+        return { pregunta_id: Number(pregunta.id), valor_texto: texto };
+      })
+      .filter(Boolean);
 
     if (payload.length === 0) {
       setErrorGuardado('Responda al menos un reactivo antes de guardar.');
-      return;
+      return false;
     }
 
     setGuardando(true);
@@ -163,8 +168,10 @@ export const CuestionarioInstitucion = () => {
       }
       await cargar(periodoId);
       if (!silencioso) setMensaje('Avance guardado correctamente.');
+      return true;
     } catch (err) {
       setErrorGuardado(mensajeDeError(err, 'No fue posible guardar la evaluación.'));
+      return false;
     } finally {
       setGuardando(false);
     }
@@ -188,38 +195,25 @@ export const CuestionarioInstitucion = () => {
     }
   };
 
-  const guardarExterna = async (evento) => {
-    evento?.preventDefault?.();
-    setProcesando(true);
-    setErrorGuardado('');
-    try {
-      await evaluacionService.guardarExterna({
-        periodo_id: Number(periodoId) || undefined,
-        participacion_previa: externa.participacion_previa,
-        anio_participacion: externa.participacion_previa ? Number(externa.anio_participacion) : null,
-        acreditaciones: externa.acreditaciones,
-        especificacion_acreditacion: externa.acreditaciones
-          ? externa.especificacion_acreditacion.trim()
-          : '',
-        comentarios: externa.comentarios.trim() || undefined
-      });
-      setMensaje('Información de evaluación externa guardada correctamente.');
-      await cargar(periodoId);
-      setModuloActivo(EXTERNA_INDEX);
-    } catch (err) {
-      setErrorGuardado(mensajeDeError(err, 'No fue posible guardar la evaluación externa.'));
-    } finally {
-      setProcesando(false);
-    }
-  };
-
   const cerrarEvaluacion = async () => {
+    if (!completa) {
+      setErrorGuardado(
+        `Faltan ${faltantesObligatorias.length} reactivo(s) obligatorio(s) por responder.`
+      );
+      setModalCierre(false);
+      return;
+    }
     setProcesando(true);
     setErrorGuardado('');
     try {
+      if (hayCambios) {
+        const guardado = await guardarTodo(true);
+        if (!guardado) return;
+      }
       const resultado = await evaluacionService.cerrar(Number(periodoId) || undefined);
       setMensaje(resultado.mensaje);
       setModalCierre(false);
+      setModalGracias(true);
       await cargar(periodoId);
     } catch (err) {
       setErrorGuardado(mensajeDeError(err, 'No fue posible cerrar la evaluación.'));
@@ -341,8 +335,8 @@ export const CuestionarioInstitucion = () => {
           <p>
             El instrumento evalúa el nivel de madurez institucional de su institución en siete
             dimensiones estratégicas (gobernanza, desarrollo académico, investigación, vinculación,
-            inclusión, evaluación institucional y vanguardia tecnológica) y un apartado de evaluación
-            externa, mediante una escala de 1 a 5.
+            inclusión, evaluación institucional y vanguardia tecnológica) mediante una escala de 1
+            a 5, e incluye un apartado complementario de historial de evaluación externa.
           </p>
           <p>
             Está dirigido a las instituciones de educación superior públicas y privadas con RVOE en
@@ -424,13 +418,12 @@ export const CuestionarioInstitucion = () => {
   );
 
   const actual = rubros[moduloActivo];
-  const esExterna = moduloActivo === EXTERNA_INDEX || !actual;
-  const meta = !esExterna ? metaModulo(actual.numero) : metaModulo(EXTERNA_INDEX);
-  const respondidasActual = !esExterna ? respondidasPorRubro[actual.id] || 0 : 0;
-  const totalActual = !esExterna ? actual.preguntas.length : 5;
-  const completa = respondidas >= total;
+  const meta = metaModulo(actual?.numero || 1);
+  const esComplementario = Boolean(actual?.es_complementario);
+  const respondidasActual = actual ? respondidasPorRubro[actual.id] || 0 : 0;
+  const totalActual = actual?.preguntas.length || 0;
   const sinGuardar = Object.keys(respuestas).filter(
-    (id) => Number(respuestas[id]) !== Number(respuestasGuardadas[id])
+    (id) => String(respuestas[id] ?? '') !== String(respuestasGuardadas[id] ?? '')
   ).length;
   const progresoPorcentaje = total > 0 ? Math.round((respondidas / total) * 100) : 0;
 
@@ -442,8 +435,8 @@ export const CuestionarioInstitucion = () => {
           <h1>{datos.institucion.nombre}</h1>
           <p>
             {datos.institucion.subsistema_nombre} · {datos.institucion.municipio},{' '}
-            {datos.institucion.estado}. Instrumento de siete dimensiones y evaluación externa con escala
-            de madurez de 1 a 5.
+            {datos.institucion.estado}. Instrumento de siete dimensiones con escala de madurez de 1 a
+            5 y un apartado complementario de historial de evaluación externa.
           </p>
         </div>
         <div className="page-header__meta">
@@ -522,14 +515,21 @@ export const CuestionarioInstitucion = () => {
             <div className="module-tabs" role="tablist" aria-label="Dimensiones de evaluación">
               {rubros.map((rubro, indice) => {
                 const respondidasRubro = respondidasPorRubro[rubro.id] || 0;
-                const completo = respondidasRubro === rubro.preguntas.length;
+                const obligatoriasRubro = rubro.preguntas.filter((pregunta) => pregunta.obligatoria);
+                const completo =
+                  obligatoriasRubro.length > 0 &&
+                  obligatoriasRubro.every((pregunta) =>
+                    tieneRespuesta(pregunta, respuestas[pregunta.id])
+                  );
                 return (
                   <button
                     type="button"
                     key={rubro.id}
                     role="tab"
                     aria-selected={moduloActivo === indice}
-                    className={`module-tab ${moduloActivo === indice ? 'module-tab--activo' : ''}`}
+                    className={`module-tab ${moduloActivo === indice ? 'module-tab--activo' : ''} ${
+                      rubro.es_complementario ? 'module-tab--externa' : ''
+                    }`}
                     onClick={() => cambiarModulo(indice)}
                   >
                     <span
@@ -547,200 +547,16 @@ export const CuestionarioInstitucion = () => {
                   </button>
                 );
               })}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={esExterna}
-                className={`module-tab module-tab--externa ${esExterna ? 'module-tab--activo' : ''}`}
-                onClick={() => cambiarModulo(EXTERNA_INDEX)}
-              >
-                <span className="module-tab__num" style={{ backgroundColor: metaModulo(EXTERNA_INDEX).color }}>
-                  8
-                </span>
-                <span className="module-tab__label" title="Evaluación externa">
-                  Evaluación externa
-                </span>
-                <span className={`module-tab__status ${externaGuardada ? 'module-tab__status--ok' : ''}`}>
-                  {externaGuardada ? <Icon name="check" size={14} /> : '—'}
-                </span>
-              </button>
             </div>
 
             <div className="module-content">
-              {esExterna ? (
-                <>
-                  <header className="module-content__head">
-                    <div>
-                      <span className="eyebrow">Apartado 8 de 8</span>
-                      <h2>
-                        <span className="module-dot" style={{ background: meta.color }} />
-                        Evaluación externa
-                      </h2>
-                      <p>
-                        Registre si la institución ha participado en ejercicios de evaluación externa
-                        y si cuenta con acreditaciones vigentes. Esta información complementa las
-                        siete dimensiones.
-                      </p>
-                      <div className="dimension-context">
-                        Este apartado acredita, mediante constancias, informes y registros
-                        institucionales, la participación de la institución en procesos de evaluación
-                        externa y la vigencia de sus acreditaciones. Comprueba formalmente la
-                        rendición de cuentas ante organismos evaluadores y la incorporación de sus
-                        recomendaciones en los planes de mejora institucional.
-                      </div>
-                    </div>
-                    <div className="module-content__score">
-                      <span>Estado</span>
-                      <strong>{externaGuardada ? 'Registrada' : 'Pendiente'}</strong>
-                      <small>Apartado 8</small>
-                    </div>
-                  </header>
-
-                  <form className="form externa-form" onSubmit={guardarExterna}>
-                    <div className="form-section">
-                      <label className="section-label">1. Participación en evaluaciones externas</label>
-                      <div className="radio-row">
-                        <label className="radio-card">
-                          <input
-                            type="radio"
-                            name="participacion"
-                            checked={externa.participacion_previa === true}
-                            onChange={() =>
-                              setExterna((actualState) => ({
-                                ...actualState,
-                                participacion_previa: true
-                              }))
-                            }
-                          />
-                          <span>Sí ha participado</span>
-                        </label>
-                        <label className="radio-card">
-                          <input
-                            type="radio"
-                            name="participacion"
-                            checked={externa.participacion_previa === false}
-                            onChange={() =>
-                              setExterna((actualState) => ({
-                                ...actualState,
-                                participacion_previa: false,
-                                anio_participacion: ''
-                              }))
-                            }
-                          />
-                          <span>No ha participado</span>
-                        </label>
-                      </div>
-                      {externa.participacion_previa && (
-                        <div className="field">
-                          <label htmlFor="anio-participacion">Año de la última participación</label>
-                          <input
-                            id="anio-participacion"
-                            type="number"
-                            min="1950"
-                            max={new Date().getFullYear()}
-                            required
-                            value={externa.anio_participacion}
-                            onChange={(evento) =>
-                              setExterna((actualState) => ({
-                                ...actualState,
-                                anio_participacion: evento.target.value
-                              }))
-                            }
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="form-section">
-                      <label className="section-label">2. Acreditaciones de programas</label>
-                      <div className="radio-row">
-                        <label className="radio-card">
-                          <input
-                            type="radio"
-                            name="acreditaciones"
-                            checked={externa.acreditaciones === true}
-                            onChange={() =>
-                              setExterna((actualState) => ({ ...actualState, acreditaciones: true }))
-                            }
-                          />
-                          <span>Sí cuenta con acreditaciones</span>
-                        </label>
-                        <label className="radio-card">
-                          <input
-                            type="radio"
-                            name="acreditaciones"
-                            checked={externa.acreditaciones === false}
-                            onChange={() =>
-                              setExterna((actualState) => ({
-                                ...actualState,
-                                acreditaciones: false,
-                                especificacion_acreditacion: ''
-                              }))
-                            }
-                          />
-                          <span>No cuenta con acreditaciones</span>
-                        </label>
-                      </div>
-                      {externa.acreditaciones && (
-                        <div className="field">
-                          <label htmlFor="especificacion-acreditacion">
-                            Especifique las acreditaciones vigentes
-                          </label>
-                          <textarea
-                            id="especificacion-acreditacion"
-                            rows={3}
-                            minLength={10}
-                            maxLength={1000}
-                            required
-                            value={externa.especificacion_acreditacion}
-                            onChange={(evento) =>
-                              setExterna((actualState) => ({
-                                ...actualState,
-                                especificacion_acreditacion: evento.target.value
-                              }))
-                            }
-                            placeholder="Organismo acreditador, programas y vigencia."
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="form-section">
-                      <label className="section-label">3. Comentarios adicionales (opcional)</label>
-                      <div className="field">
-                        <textarea
-                          rows={4}
-                          minLength={5}
-                          maxLength={2000}
-                          value={externa.comentarios}
-                          onChange={(evento) =>
-                            setExterna((actualState) => ({
-                              ...actualState,
-                              comentarios: evento.target.value
-                            }))
-                          }
-                          placeholder="Información complementaria sobre evaluación externa."
-                        />
-                      </div>
-                    </div>
-
-                    <div className="form-actions">
-                      <button
-                        type="submit"
-                        className="btn btn--primary"
-                        disabled={procesando || !puedeEditar}
-                      >
-                        {procesando ? 'Guardando…' : 'Guardar evaluación externa'}
-                      </button>
-                    </div>
-                  </form>
-                </>
-              ) : (
-                <>
-                  <header className="module-content__head">
+              <>
+                <header className="module-content__head">
                     <div>
                       <span className="eyebrow">
-                        Dimensión {actual.numero} de {rubros.length}
+                        {esComplementario
+                          ? 'Datos complementarios · no promedian'
+                          : `Dimensión ${actual.numero} de ${rubros.length}`}
                       </span>
                       <h2>
                         <span className="module-dot" style={{ background: meta.color }} />
@@ -752,7 +568,7 @@ export const CuestionarioInstitucion = () => {
                       )}
                     </div>
                     <div className="module-content__score">
-                      <span>Avance de la dimensión</span>
+                      <span>{esComplementario ? 'Reactivos contestados' : 'Avance de la dimensión'}</span>
                       <strong>{respondidasActual}</strong>
                       <small>de {totalActual} reactivos</small>
                     </div>
@@ -767,71 +583,167 @@ export const CuestionarioInstitucion = () => {
 
                   <div className="questions">
                     {actual.preguntas.map((pregunta) => {
-                      const valorSeleccionado = respuestas[pregunta.id] ?? null;
+                      const tipo = pregunta.tipo_respuesta || 'escala';
+                      const valor = respuestas[pregunta.id] ?? '';
+                      const respondida = tieneRespuesta(pregunta, valor);
+                      const valorSeleccionado =
+                        tipo === 'escala' && valorEscalaValido(valor) ? Number(valor) : null;
+                      const opciones = pregunta.opciones || [];
                       return (
                         <article
-                          className={`question ${valorSeleccionado ? 'question--respondida' : ''}`}
+                          className={`question ${respondida ? 'question--respondida' : ''}`}
                           key={pregunta.id}
                         >
                           <div className="question__head">
                             <span className="question__num">{pregunta.numero}</span>
-                            <p>{pregunta.texto}</p>
-                            {valorSeleccionado && (
+                            <p>
+                              {pregunta.texto}
+                              {pregunta.obligatoria && (
+                                <span className="question__required" title="Reactivo obligatorio">
+                                  {' '}
+                                  *
+                                </span>
+                              )}
+                            </p>
+                            {respondida && (
                               <span className="question__check" title="Reactivo respondido">
                                 <Icon name="check" size={15} />
                               </span>
                             )}
                           </div>
+                          {pregunta.ayuda && <p className="question__help">{pregunta.ayuda}</p>}
 
-                          <div
-                            className="question__scale"
-                            role="radiogroup"
-                            aria-label={`Valoración del reactivo ${pregunta.numero}`}
-                          >
-                            <div className="scale-options">
-                              {escalaVigente.map((opcion) => (
+                          {tipo === 'escala' && (
+                            <div
+                              className="question__scale"
+                              role="radiogroup"
+                              aria-label={`Valoración del reactivo ${pregunta.numero}`}
+                            >
+                              <div className="scale-options">
+                                {escalaVigente.map((opcion) => (
+                                  <button
+                                    type="button"
+                                    key={opcion.valor}
+                                    role="radio"
+                                    aria-checked={valorSeleccionado === opcion.valor}
+                                    aria-label={`${opcion.valor}, ${opcion.descripcion}`}
+                                    title={
+                                      opcion.significado
+                                        ? `${opcion.descripcion}: ${opcion.significado}`
+                                        : opcion.descripcion
+                                    }
+                                    className={`scale-option ${
+                                      valorSeleccionado === opcion.valor ? 'scale-option--activo' : ''
+                                    }`}
+                                    onClick={() => seleccionarValor(pregunta.id, opcion.valor)}
+                                    disabled={!puedeEditar}
+                                  >
+                                    <span className="scale-option__num">{opcion.valor}</span>
+                                    <span className="scale-option__label">{opcion.descripcion}</span>
+                                  </button>
+                                ))}
+                              </div>
+                              <div
+                                className={`scale-meaning ${
+                                  valorSeleccionado ? '' : 'scale-meaning--empty'
+                                }`}
+                                aria-live="polite"
+                              >
+                                {valorSeleccionado ? (
+                                  <>
+                                    <strong>
+                                      {valorSeleccionado} · {etiquetaEscala[valorSeleccionado]}
+                                    </strong>
+                                    {significadoEscala[valorSeleccionado] && (
+                                      <p>{significadoEscala[valorSeleccionado]}</p>
+                                    )}
+                                  </>
+                                ) : (
+                                  'Seleccione un valor para ver su significado.'
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {tipo === 'opcion' && (
+                            <div
+                              className="option-grid"
+                              role="radiogroup"
+                              aria-label={`Opciones del reactivo ${pregunta.numero}`}
+                            >
+                              {opciones.map((opcion) => (
                                 <button
                                   type="button"
-                                  key={opcion.valor}
+                                  key={opcion}
                                   role="radio"
-                                  aria-checked={valorSeleccionado === opcion.valor}
-                                  aria-label={`${opcion.valor}, ${opcion.descripcion}`}
-                                  title={
-                                    opcion.significado
-                                      ? `${opcion.descripcion}: ${opcion.significado}`
-                                      : opcion.descripcion
-                                  }
-                                  className={`scale-option ${
-                                    valorSeleccionado === opcion.valor ? 'scale-option--activo' : ''
+                                  aria-checked={String(valor) === opcion}
+                                  className={`option-card ${
+                                    String(valor) === opcion ? 'option-card--activo' : ''
                                   }`}
-                                  onClick={() => seleccionarValor(pregunta.id, opcion.valor)}
+                                  onClick={() => seleccionarValor(pregunta.id, opcion)}
                                   disabled={!puedeEditar}
                                 >
-                                  <span className="scale-option__num">{opcion.valor}</span>
-                                  <span className="scale-option__label">{opcion.descripcion}</span>
+                                  <span className="option-card__dot" aria-hidden="true" />
+                                  <span>{opcion}</span>
                                 </button>
                               ))}
                             </div>
-                            <div
-                              className={`scale-meaning ${
-                                valorSeleccionado ? '' : 'scale-meaning--empty'
-                              }`}
-                              aria-live="polite"
-                            >
-                              {valorSeleccionado ? (
-                                <>
-                                  <strong>
-                                    {valorSeleccionado} · {etiquetaEscala[valorSeleccionado]}
-                                  </strong>
-                                  {significadoEscala[valorSeleccionado] && (
-                                    <p>{significadoEscala[valorSeleccionado]}</p>
-                                  )}
-                                </>
+                          )}
+
+                          {tipo === 'anio' && (
+                            <div className="question__field">
+                              {opciones.length > 0 ? (
+                                <select
+                                  id={`pregunta-${pregunta.id}`}
+                                  aria-label={`Año del reactivo ${pregunta.numero}`}
+                                  value={String(valor)}
+                                  onChange={(evento) =>
+                                    seleccionarValor(pregunta.id, evento.target.value)
+                                  }
+                                  disabled={!puedeEditar}
+                                >
+                                  <option value="">Seleccione un año</option>
+                                  {opciones.map((opcion) => (
+                                    <option key={opcion} value={opcion}>
+                                      {opcion}
+                                    </option>
+                                  ))}
+                                </select>
                               ) : (
-                                'Seleccione un valor para ver su significado.'
+                                <input
+                                  id={`pregunta-${pregunta.id}`}
+                                  type="number"
+                                  inputMode="numeric"
+                                  min="1900"
+                                  max={new Date().getFullYear() + 1}
+                                  aria-label={`Año del reactivo ${pregunta.numero}`}
+                                  placeholder="Escriba el año"
+                                  value={valor}
+                                  onChange={(evento) =>
+                                    seleccionarValor(pregunta.id, evento.target.value)
+                                  }
+                                  disabled={!puedeEditar}
+                                />
                               )}
                             </div>
-                          </div>
+                          )}
+
+                          {tipo === 'texto' && (
+                            <div className="question__field">
+                              <textarea
+                                id={`pregunta-${pregunta.id}`}
+                                rows={3}
+                                maxLength={2000}
+                                aria-label={`Respuesta del reactivo ${pregunta.numero}`}
+                                placeholder="Escriba su respuesta"
+                                value={valor}
+                                onChange={(evento) =>
+                                  seleccionarValor(pregunta.id, evento.target.value)
+                                }
+                                disabled={!puedeEditar}
+                              />
+                            </div>
+                          )}
                         </article>
                       );
                     })}
@@ -871,13 +783,16 @@ export const CuestionarioInstitucion = () => {
                       type="button"
                       className="btn btn--secondary"
                       onClick={() => cambiarModulo(moduloActivo + 1)}
+                      disabled={moduloActivo >= rubros.length - 1}
                     >
-                      Siguiente: {moduloActivo === rubros.length - 1 ? 'Evaluación externa' : 'dimensión'}
+                      Siguiente:{' '}
+                      {rubros[moduloActivo + 1]?.es_complementario
+                        ? 'datos complementarios'
+                        : 'dimensión'}
                       <Icon name="arrowRight" size={17} />
                     </button>
                   </div>
                 </>
-              )}
             </div>
           </Card>
         </div>
@@ -914,7 +829,11 @@ export const CuestionarioInstitucion = () => {
                 className={`btn btn--block ${completa ? 'btn--secondary' : 'btn--ghost'}`}
                 onClick={() => setModalCierre(true)}
                 disabled={!completa}
-                title={!completa ? `Faltan ${total - respondidas} reactivos por responder` : ''}
+                title={
+                  !completa
+                    ? `Faltan ${faltantesObligatorias.length} reactivos obligatorios por responder`
+                    : ''
+                }
               >
                 <Icon name="lock" size={16} />
                 Cerrar evaluación
@@ -959,14 +878,6 @@ export const CuestionarioInstitucion = () => {
                   </button>
                 );
               })}
-              <button
-                type="button"
-                className="side-result"
-                onClick={() => cambiarModulo(EXTERNA_INDEX)}
-              >
-                <span>Evaluación externa</span>
-                <strong>{externaGuardada ? 'Lista' : 'Pendiente'}</strong>
-              </button>
             </div>
           </Card>
 
@@ -1050,9 +961,46 @@ export const CuestionarioInstitucion = () => {
           sus respuestas hasta que la SEV autorice una reapertura.
         </p>
         <p className="modal__hint">
-          Reactivos respondidos: {respondidas} de {total}. Evaluación externa:{' '}
-          {externaGuardada ? 'registrada' : 'no registrada'}.
+          Reactivos obligatorios respondidos: {obligatorias.length - faltantesObligatorias.length} de{' '}
+          {obligatorias.length}. Reactivos totales contestados: {respondidas} de {total}.
         </p>
+      </Modal>
+
+      <Modal
+        open={modalGracias}
+        onClose={() => setModalGracias(false)}
+        title="¡Gracias por su participación!"
+        subtitle={`${datos.institucion.nombre} · ${datos.periodo.nombre}`}
+        size="sm"
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setModalGracias(false)}
+            >
+              Cerrar
+            </button>
+            <Link to="/institucion/resultados" className="btn btn--primary">
+              <Icon name="chart" size={16} />
+              Ver resultados
+            </Link>
+          </>
+        }
+      >
+        <div className="gracias-modal">
+          <span className="gracias-modal__icon" aria-hidden="true">
+            <Icon name="check" size={30} />
+          </span>
+          <p>
+            Su evaluación institucional se registró y cerró correctamente. La información será
+            utilizada por la Secretaría de Educación de Veracruz para integrar los indicadores de
+            madurez institucional y orientar acciones de acompañamiento.
+          </p>
+          <p className="modal__hint">
+            Puede cerrar esta ventana con la “X” o consultar sus resultados en cualquier momento.
+          </p>
+        </div>
       </Modal>
 
       <Modal
