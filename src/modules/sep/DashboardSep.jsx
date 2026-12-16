@@ -27,15 +27,50 @@ const FILTROS_INICIALES = {
 };
 
 /** Visualizador de los reactivos complementarios de evaluación externa. */
-const EvaluacionExternaPanel = ({ evaluacionExterna }) => {
+const EvaluacionExternaPanel = ({
+  evaluacionExterna,
+  filtros = {},
+  periodo,
+  institucionActiva
+}) => {
   const [vista, setVista] = useState('global');
   const [regionActiva, setRegionActiva] = useState('');
 
   const global = evaluacionExterna?.global || [];
   const regiones = evaluacionExterna?.porRegion || [];
   const instituciones = evaluacionExterna?.porInstitucion || [];
-  const region = regiones.find((fila) => fila.region === regionActiva) || regiones[0];
-  const preguntas = vista === 'region' ? region?.preguntas || [] : global;
+
+  // El backend ya aplica el alcance del tablero. Si el filtro global fija una
+  // región, la vista por región se limita a ella y no se ofrece otro selector.
+  const regionFijada = filtros.region || (regiones.length === 1 ? regiones[0].region : '');
+  const regionSeleccionada = regionFijada || regionActiva || regiones[0]?.region || '';
+  const region = regiones.find((fila) => fila.region === regionSeleccionada) || regiones[0];
+
+  const preguntasBase = useMemo(() => {
+    if (global.length) return global;
+    const mapa = new Map();
+    instituciones.forEach((institucion) => {
+      institucion.respuestas.forEach((respuesta) => {
+        if (!mapa.has(respuesta.numero)) {
+          mapa.set(respuesta.numero, {
+            numero: respuesta.numero,
+            texto: respuesta.texto,
+            tipo_respuesta: respuesta.tipo_respuesta
+          });
+        }
+      });
+    });
+    return [...mapa.values()].sort((a, b) => a.numero - b.numero);
+  }, [global, instituciones]);
+
+  const preguntas =
+    vista === 'region'
+      ? region?.preguntas || []
+      : vista === 'institucion'
+        ? []
+        : global.length
+          ? global
+          : preguntasBase;
 
   const VISTAS = [
     { valor: 'global', etiqueta: 'Global' },
@@ -65,50 +100,75 @@ const EvaluacionExternaPanel = ({ evaluacionExterna }) => {
         </div>
       }
     >
+      <div className="externa-scope" aria-label="Alcance aplicado">
+        <span className="externa-scope__label">
+          <Icon name="filter" size={14} />
+          Alcance
+        </span>
+        <span className="externa-scope__chip">{periodo?.nombre || 'Periodo vigente'}</span>
+        <span className="externa-scope__chip">
+          {filtros.region ? `Región ${filtros.region}` : 'Todas las regiones'}
+        </span>
+        {institucionActiva && <span className="externa-scope__chip">{institucionActiva}</span>}
+        <span className="externa-scope__chip externa-scope__chip--soft">
+          {formatearEntero(instituciones.length)} con datos
+        </span>
+      </div>
+
       {!global.length && !instituciones.length ? (
         <EmptyState icon="external" title="Sin información externa">
           Los cuestionarios cerrados aparecerán aquí cuando capturen el apartado complementario.
         </EmptyState>
       ) : vista === 'institucion' ? (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Institución</th>
-                <th>Región</th>
-                {global.map((pregunta) => (
-                  <th key={pregunta.pregunta_id} title={pregunta.texto}>
-                    {pregunta.numero}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {instituciones.map((institucion) => (
-                <tr key={institucion.institucion_id}>
-                  <td>{institucion.institucion_nombre}</td>
-                  <td>{institucion.region}</td>
-                  {global.map((pregunta) => {
+        <>
+          {filtros.institucion_id && (
+            <p className="externa-note">
+              <Icon name="info" size={14} />
+              La vista se limita a la institución seleccionada en los filtros del tablero.
+            </p>
+          )}
+          <div className="externa-inst-grid">
+            {instituciones.map((institucion) => (
+              <article className="externa-inst-card" key={institucion.institucion_id}>
+                <header className="externa-inst-card__head">
+                  <div>
+                    <strong>{institucion.institucion_nombre}</strong>
+                    <span className="externa-inst-card__sub">
+                      Región {institucion.region || 'sin región'}
+                    </span>
+                  </div>
+                  <span className="externa-inst-card__count">
+                    {institucion.respuestas.length}/{preguntasBase.length}
+                  </span>
+                </header>
+                <dl className="externa-inst-card__qa">
+                  {preguntasBase.map((pregunta) => {
                     const respuesta = institucion.respuestas.find(
                       (item) => item.numero === pregunta.numero
                     );
                     return (
-                      <td key={pregunta.pregunta_id} className="data-table__truncate">
-                        {respuesta?.valor || '—'}
-                      </td>
+                      <div key={`${institucion.institucion_id}-${pregunta.numero}`}>
+                        <dt>
+                          <span className="externa-viz__num">{pregunta.numero}</span>
+                          <span>{pregunta.texto}</span>
+                        </dt>
+                        <dd className={respuesta?.valor ? '' : 'is-empty'}>
+                          {respuesta?.valor || 'Sin respuesta'}
+                        </dd>
+                      </div>
                     );
                   })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                </dl>
+              </article>
+            ))}
+          </div>
+        </>
       ) : (
         <>
-          {vista === 'region' && regiones.length > 0 && (
+          {vista === 'region' && !regionFijada && regiones.length > 1 && (
             <div className="filters filters--compact">
               <div className="field">
-                <label htmlFor="externa-region">Región</label>
+                <label htmlFor="externa-region">Región dentro del alcance</label>
                 <select
                   id="externa-region"
                   value={region?.region || ''}
@@ -327,6 +387,15 @@ export const DashboardSep = () => {
       (entidad.clave_cct && entidad.clave_cct.toLowerCase().includes(q))
     );
   }, [datos?.desgloseEntidades, busquedaTabla]);
+
+  // Nombre de la institución fijada en los filtros (para el panel externo).
+  const institucionActiva = useMemo(
+    () =>
+      (catalogos.instituciones || []).find(
+        (institucion) => String(institucion.id) === String(filtros.institucion_id)
+      ),
+    [catalogos.instituciones, filtros.institucion_id]
+  );
 
   const [exportando, setExportando] = useState(false);
 
@@ -672,7 +741,12 @@ export const DashboardSep = () => {
       )}
 
       {datos && (
-        <EvaluacionExternaPanel evaluacionExterna={datos.evaluacionExterna} />
+        <EvaluacionExternaPanel
+          evaluacionExterna={datos.evaluacionExterna}
+          filtros={filtros}
+          periodo={datos.periodo}
+          institucionActiva={institucionActiva?.nombre}
+        />
       )}
 
       {/* Tabla de instituciones con buscador interactivo en tiempo real */}
